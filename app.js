@@ -561,116 +561,26 @@
       }
     }, [currentUser]);
 
-    // Auto-trigger biometric sensor once when lock screen opens if biometric credential is registered
-    useEffect(() => {
-      if (isLocked && quickLock && quickLock.biometricCredId && bioSupported && !autoBioTriggeredRef.current) {
-        autoBioTriggeredRef.current = true;
-        handleBiometricUnlock();
-      }
-      if (!isLocked) {
-        autoBioTriggeredRef.current = false;
-      }
-    }, [isLocked, quickLock, bioSupported]);
-
-    // Evaluate 4-digit PIN entry automatically on lock screen
-    useEffect(() => {
-      if (!isLocked || !quickLock || !quickLock.pin) return;
-      if (unlockPinInput.length === 4) {
-        if (unlockPinInput === quickLock.pin) {
-          setUnlockPinInput('');
-          setIsLocked(false);
-          if (!currentUser && quickLock.savedUser) {
-            setCurrentUser(quickLock.savedUser);
-            pullFromCloud(quickLock.savedUser);
-          }
-          notify('Desbloqueado');
-        } else {
-          if (prefs.haptics && navigator.vibrate) {
-            try { navigator.vibrate([40, 40, 40]); } catch (e) {}
-          }
-          notify('PIN incorreto');
-          setTimeout(() => setUnlockPinInput(''), 220);
-        }
-      }
-    }, [unlockPinInput, isLocked, quickLock]);
-
-    // Evaluate PIN setup steps automatically
-    useEffect(() => {
-      if (!pinSetupOpen) return;
-      if (pinSetupStep === 1 && pinFirstDraft.length === 4) {
-        setTimeout(() => setPinSetupStep(2), 180);
-      } else if (pinSetupStep === 2 && pinConfirmDraft.length === 4) {
-        if (pinConfirmDraft === pinFirstDraft) {
-          const nextLock = {
-            enabled: true,
-            pin: pinFirstDraft,
-            biometricCredId: quickLock ? quickLock.biometricCredId || '' : '',
-            savedUser: currentUser
-          };
-          setQuickLock(nextLock);
-          if (bioSupported) {
-            setPinSetupStep(3);
-          } else {
-            setPinSetupOpen(false);
-            notify('PIN rápido de 4 dígitos ativado');
-          }
-        } else {
-          notify('Os PINs não coincidem. Tente novamente.');
-          setPinConfirmDraft('');
-          setPinFirstDraft('');
-          setPinSetupStep(1);
-        }
-      }
-    }, [pinFirstDraft, pinConfirmDraft, pinSetupStep, pinSetupOpen]);
-
+    // Biometrics are a local convenience for the Android APK, not server-side authentication.
     async function handleBiometricUnlock() {
-      if (!quickLock || !quickLock.biometricCredId || bioVerifying) return;
+      if (!isApkTwa || !quickLock || !quickLock.biometricCredId || !quickLock.savedUser || bioVerifying) return;
       setBioVerifying(true);
       try {
         const verified = await verifyPlatformBiometric(quickLock.biometricCredId);
-        if (verified) {
-          setUnlockPinInput('');
-          setIsLocked(false);
-          if (!currentUser && quickLock.savedUser) {
-            setCurrentUser(quickLock.savedUser);
-            pullFromCloud(quickLock.savedUser);
-          }
-          notify('Desbloqueado com impressão digital');
+        if (!verified) {
+          notify('Não foi possível confirmar a biometria. Entre com sua senha.');
+          return;
         }
+        const savedUser = quickLock.savedUser;
+        setCurrentUser(savedUser);
+        await pullFromCloud(savedUser);
+        notify('Entrada confirmada');
       } catch (err) {
-        notify('Use seu PIN de 4 dígitos para entrar');
+        notify('Biometria indisponível. Entre com sua senha.');
       } finally {
         setBioVerifying(false);
       }
     }
-
-    async function handleEnableBiometricInSetup() {
-      if (!currentUser) return;
-      setBioVerifying(true);
-      try {
-        const credId = await registerPlatformBiometric(currentUser);
-        setQuickLock((prev) => ({
-          ...(prev || { enabled: true, pin: pinFirstDraft, savedUser: currentUser }),
-          biometricCredId: credId,
-          savedUser: currentUser
-        }));
-        setPinSetupOpen(false);
-        notify('Impressão digital e PIN ativados');
-      } catch (err) {
-        setPinSetupOpen(false);
-        notify('Este app usará o PIN de 4 dígitos para desbloqueio');
-      } finally {
-        setBioVerifying(false);
-      }
-    }
-
-    function openPinSetupFlow() {
-      setPinFirstDraft('');
-      setPinConfirmDraft('');
-      setPinSetupStep(1);
-      setPinSetupOpen(true);
-    }
-
     async function syncToCloud(nextTasks, nextHabits, nextUser) {
       const targetUser = nextUser || currentUser;
       if (!sheetsUrl || !targetUser || targetUser.isDemo) return;

@@ -1212,6 +1212,7 @@
             onClick: () => {
               setUnlockPinInput('');
               setIsLocked(false);
+              setAuthView('login');
               setCurrentUser(null);
             },
             style: {
@@ -1775,7 +1776,7 @@
             key: 'set-logout',
             type: 'button',
             className: 'settings-logout',
-            onClick: () => { setCurrentUser(null); setIsLocked(false); setActiveTab('tasks'); notify('Sessão encerrada'); }
+            onClick: () => { setAuthView(quickLock && quickLock.enabled && quickLock.savedUser && quickLock.biometricCredId ? 'remembered' : 'login'); setCurrentUser(null); setIsLocked(false); setActiveTab('tasks'); notify('Sessão encerrada'); }
           }, h(SvgIcon, { name: 'logout', size: 18 }), 'Sair da conta')
         ]
       ),

@@ -1279,7 +1279,6 @@
                 )
               ), h('button', { type: 'button', className: 'auth-link', onClick: () => { setAuthView('recover'); setRecoverStep(1); } }, 'Esqueceu a senha?')),
               h('button', { type: 'submit', className: 'auth-primary', disabled: authLoading }, authLoading ? 'Entrando...' : 'Entrar'),
-              h('button', { type: 'button', className: 'auth-secondary', onClick: () => notify('A demonstração será disponibilizada por convite.') }, 'Explorar sem conta')
             ),
             authView === 'remembered' && h('form', { className: 'auth-form', onSubmit: handleLogin },
               h('div', { className: 'auth-heading' },

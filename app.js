@@ -1286,9 +1286,9 @@
               ),
               field('E-mail', h('input', { className: 'auth-input auth-input-saved', type: 'email', value: quickLock.savedUser.email || '', readOnly: true, autoComplete: 'username' }),
                 h('button', { type: 'button', className: 'auth-link', onClick: authBack }, 'Trocar de conta')),
-              field('Senha', h('button', { type: 'button', className: 'auth-bio-field', onClick: handleBiometricUnlock, disabled: bioVerifying },
+              field('Acesso biométrico', h('div', { className: 'auth-bio-field', 'aria-live': 'polite' },
                 h(SvgIcon, { name: 'fingerprint', size: 22, color: '#666666' }),
-                h('span', null, bioVerifying ? 'Aguardando autenticação…' : 'Toque para autenticar')
+                h('span', null, bioVerifying ? 'Aguardando autenticação…' : 'Use sua impressão digital no botão abaixo')
               ), h('button', { type: 'button', className: 'auth-link', onClick: () => { setAuthEmail(quickLock.savedUser.email || ''); setAuthView('recover'); setRecoverStep(1); } }, 'Esqueceu a senha?')),
               h('button', { type: 'button', className: 'auth-primary', disabled: bioVerifying, onClick: handleBiometricUnlock }, bioVerifying ? 'Aguardando autenticação…' : 'Entrar com biometria'),
               h('button', { type: 'button', className: 'auth-secondary auth-text-action', onClick: authBack }, 'Entrar com outra conta')

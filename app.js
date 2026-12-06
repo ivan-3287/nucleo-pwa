@@ -12,6 +12,19 @@
     QUICK_LOCK: 'nucleo_quick_lock_v1'
   };
 
+  function formatTaskDue(task) {
+    const raw = task && (task.dueTime || task.dueDate);
+    if (!raw) return 'Hoje';
+    // Older Sheets rows may contain a full ISO timestamp in dueTime or the 1899 sentinel.
+    if (typeof raw === 'string' && raw.startsWith('1899-12-30')) return 'Horário não definido';
+    const parsed = new Date(raw);
+    if (typeof raw === 'string' && raw.includes('T') && !Number.isNaN(parsed.getTime())) {
+      return parsed.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+    }
+    if (/^\d{2}:\d{2}$/.test(String(raw))) return raw;
+    return 'Hoje';
+  }
+
   function getTodayISO() {
     const d = new Date();
     const y = d.getFullYear();
@@ -1487,7 +1500,7 @@
 
       h('main', { className: 'main-scroll' },
         activeTab === 'tasks' && [
-          h('div', { key: 'task-summary', className: 'card-dark' },
+          h('div', { key: 'task-summary', className: 'card-dark task-progress-panel' },
             h('div', { style: { display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: '10px' } },
               h('span', { style: { fontSize: '0.82rem', color: '#CCCCCC', fontWeight: 500 } }, 'Progresso de hoje'),
               h('span', { style: { fontSize: '1.35rem', fontWeight: 700 } }, `${completedTasksCount}/${tasks.length}`)
@@ -1533,7 +1546,7 @@
                 filteredTasks.map((task) =>
                   h('div', {
                     key: task.id,
-                    className: 'card-outline',
+                    className: 'card-outline task-row',
                     style: {
                       padding: prefs.compact ? '11px 14px' : '14px 16px',
                       display: 'flex', alignItems: 'center', gap: '12px'
@@ -1563,7 +1576,7 @@
                         }
                       }, task.title),
                       h('div', { style: { fontSize: '0.76rem', color: '#737373', marginTop: '3px' } },
-                        `${task.dueTime || 'Hoje'} • Prioridade ${task.priority || 'Média'}`
+                        `${formatTaskDue(task)} • Prioridade ${task.priority || 'Média'}`
                       )
                     )
                   )
@@ -1572,7 +1585,7 @@
         ],
 
         activeTab === 'habits' && [
-          h('div', { key: 'habit-week-card', className: 'card-dark' },
+          h('div', { key: 'habit-week-card', className: 'card-dark habit-week-panel' },
             h('div', { style: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '14px' } },
               h('span', { style: { fontSize: '0.84rem', fontWeight: 600, color: '#FFFFFF' } }, 'Consistência semanal'),
               h('span', { style: { fontSize: '0.78rem', color: '#CCCCCC' } }, `Melhor sequência: ${bestStreak}d`)
@@ -1617,7 +1630,7 @@
                   const doneSelected = (habit.completedDates || []).includes(selectedDayISO);
                   return h('div', {
                     key: habit.id,
-                    className: 'card-outline',
+                    className: 'card-outline habit-row',
                     style: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px' }
                   },
                     h('div', {
@@ -1658,7 +1671,7 @@
         activeTab === 'profile' && [
           h('div', {
             key: 'profile-hero',
-            className: 'card-outline',
+            className: 'card-outline profile-identity',
             style: { display: 'flex', alignItems: 'center', gap: '14px' }
           },
             h('div', {
@@ -1682,14 +1695,14 @@
               { label: 'Hábitos ativos', value: habits.length },
               { label: 'Sequência', value: `${bestStreak}d` }
             ].map((st) =>
-              h('div', { key: st.label, className: 'card-outline', style: { textAlign: 'center', padding: '14px 8px' } },
+              h('div', { key: st.label, className: 'card-outline profile-stat', style: { textAlign: 'center', padding: '14px 8px' } },
                 h('div', { style: { fontSize: '1.2rem', fontWeight: 700 } }, st.value),
                 h('div', { style: { fontSize: '0.73rem', color: '#737373', marginTop: '2px' } }, st.label)
               )
             )
           ),
 
-          h('div', { key: 'profile-inline-card', className: 'card-outline', style: { display: 'flex', flexDirection: 'column', gap: '16px' } },
+          h('div', { key: 'profile-inline-card', className: 'card-outline profile-info', style: { display: 'flex', flexDirection: 'column', gap: '16px' } },
             [
               { field: 'name', label: 'Nome de exibição', value: currentUser.name },
               { field: 'bio', label: 'Foco atual', value: currentUser.bio || 'Foco em execução diária.' },

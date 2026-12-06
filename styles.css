@@ -322,3 +322,58 @@ body {
   from { transform: translateY(100%); }
   to { transform: translateY(0); }
 }
+
+
+/* Refinamento visual de Perfil e Ajustes */
+.main-scroll.profile-view {
+  gap: 22px;
+}
+.profile-view .card-outline {
+  border-color: #EEEEEE;
+  border-radius: 20px;
+}
+.profile-view [style*="grid-template-columns: repeat(3, 1fr)"] .card-outline {
+  border: 0;
+  background: #F8F8F8;
+  border-radius: 16px;
+}
+.profile-view #profile-inline-card {
+  border: 0;
+}
+.profile-view .card-outline:has(+ *) {
+  box-shadow: none;
+}
+.settings-view {
+  gap: 0;
+}
+.settings-view > .card-outline {
+  border: 0;
+  border-bottom: 1px solid #EEEEEE;
+  border-radius: 0;
+  padding: 22px 0;
+  background: transparent;
+}
+.settings-view > .card-outline:first-child {
+  padding-top: 4px;
+}
+.settings-view > .card-outline:last-of-type {
+  border-bottom: 0;
+}
+.settings-view > button.btn-primary {
+  margin-top: 22px;
+  background: #FFFFFF;
+  color: #525252;
+  border: 1px solid #E8E8E8;
+  font-weight: 500;
+}
+.settings-view > button.btn-primary:active {
+  background: #F7F7F7;
+}
+@media (max-width: 360px) {
+  .profile-view [style*="grid-template-columns: repeat(3, 1fr)"] {
+    gap: 6px !important;
+  }
+  .profile-view [style*="grid-template-columns: repeat(3, 1fr)"] .card-outline {
+    padding: 12px 4px !important;
+  }
+}

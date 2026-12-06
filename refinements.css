@@ -415,3 +415,28 @@ textarea.input-field { min-height: 88px; resize: vertical; }
  .auth-progress-segment { width:38px; flex-basis:38px; }
  .auth-progress-segment.active { width:30px; flex-basis:30px; }
 }
+
+
+/* Lapidação final de autenticação — ajustes mínimos por hierarquia */
+.auth-layout {
+  padding-top: calc(32px + var(--safe-top));
+  padding-bottom: calc(24px + var(--safe-bottom));
+}
+.auth-header { margin-bottom: 24px; }
+.auth-main { padding-top: 6px; }
+.auth-form { gap: 13px; }
+.auth-heading { margin-bottom: 6px; }
+.auth-footer { padding-top: 22px; }
+.auth-progress { margin-bottom: 12px; }
+
+/* Recuperação tem um indicador adicional; manter o título próximo dele. */
+.auth-form:has(.auth-progress) { gap: 13px; }
+.auth-form:has(.auth-progress) .auth-heading { margin-top: 2px; }
+
+/* Telas compactas: preservar conteúdo acessível sem comprimir os controles. */
+@media (max-height: 740px) {
+  .auth-layout { padding-top: calc(24px + var(--safe-top)); }
+  .auth-header { margin-bottom: 20px; }
+  .auth-main { padding-top: 2px; }
+  .auth-footer { padding-top: 18px; }
+}

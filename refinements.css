@@ -1,0 +1,244 @@
+/* Núcleo — refinamento visual responsivo e acessível */
+:root {
+  color-scheme: light;
+  --control-height: 48px;
+  --touch-size: 44px;
+  --content-gutter: clamp(16px, 5vw, 24px);
+  --section-gap: clamp(16px, 4vw, 22px);
+}
+
+html, body { min-width: 320px; }
+body { overflow-x: hidden; }
+button, input, select, textarea { font: inherit; }
+button { touch-action: manipulation; }
+button:focus-visible, a:focus-visible, input:focus-visible,
+select:focus-visible, textarea:focus-visible {
+  outline: 2px solid var(--ink-primary);
+  outline-offset: 3px;
+}
+button:disabled { cursor: not-allowed; opacity: .56; }
+
+.app-shell {
+  width: 100%;
+  height: 100dvh;
+  min-height: 100svh;
+  overflow: hidden;
+}
+.top-header {
+  flex: 0 0 auto;
+  gap: 12px;
+  min-height: 68px;
+  padding: calc(10px + var(--safe-top)) var(--content-gutter) 10px;
+}
+.top-header > div:first-child { min-width: 0; }
+.top-header > div:first-child > div { min-width: 0; }
+.top-header h1 { line-height: 1.2; }
+.top-header span { display: block; line-height: 1.35; }
+.top-header button {
+  width: var(--touch-size) !important;
+  height: var(--touch-size) !important;
+  min-width: var(--touch-size);
+  border-radius: 14px !important;
+  flex: 0 0 auto;
+}
+.main-scroll {
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  gap: var(--section-gap);
+  padding: var(--section-gap) var(--content-gutter) calc(112px + var(--safe-bottom));
+  scrollbar-width: thin;
+}
+.card-dark { border-radius: 20px; padding: clamp(16px, 5vw, 22px); }
+.card-outline { border-radius: 18px; border-color: #E7E7E7; }
+
+/* Tarefas: conteúdo legível, filtros uniformes e controles confortáveis. */
+.main-scroll > div:has(> button[aria-label="Concluir tarefa"]) {
+  min-height: var(--touch-size);
+}
+.main-scroll > div:has(> button[aria-label="Concluir tarefa"]) > button {
+  width: var(--touch-size) !important;
+  height: var(--touch-size) !important;
+  min-width: var(--touch-size) !important;
+  border-radius: 13px !important;
+  flex: 0 0 var(--touch-size);
+}
+.main-scroll > div:has(> button[aria-label="Concluir tarefa"]) > div {
+  overflow-wrap: anywhere;
+}
+.main-scroll > div:has(> button[aria-label="Concluir tarefa"]) > div > div:first-child {
+  white-space: normal !important;
+  overflow: visible !important;
+  text-overflow: clip !important;
+  overflow-wrap: anywhere;
+  line-height: 1.38;
+}
+.main-scroll > div:has(> button[aria-label="Concluir tarefa"]) > div > div:last-child {
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.main-scroll > div[style*="display: flex"][style*="gap: 8px"] > button {
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: var(--touch-size) !important;
+  padding: 7px 8px !important;
+  line-height: 1.25;
+  white-space: normal;
+  border-radius: 13px !important;
+}
+
+/* Hábitos: dias equilibrados, textos flexíveis e botão de conclusão acessível. */
+.main-scroll > .card-dark:has(button[aria-label^="Selecionar dia"]) { min-width: 0; }
+.main-scroll > .card-dark > div:first-child {
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  line-height: 1.4;
+}
+.main-scroll > .card-dark > div:nth-child(2) { gap: clamp(3px, 1.2vw, 7px) !important; }
+.main-scroll > .card-dark > div:nth-child(2) > button {
+  min-width: 0;
+  min-height: 68px;
+  padding: 8px 2px !important;
+  border-radius: 13px !important;
+}
+.main-scroll > .card-outline:has(button[aria-label*="hábito"]),
+.main-scroll > div:has(> .card-outline button[aria-label*="hábito"]) .card-outline {
+  min-width: 0;
+}
+.main-scroll .card-outline:has(button[aria-label="Desmarcar hábito"]),
+.main-scroll .card-outline:has(button[aria-label="Marcar hábito como concluído"]) {
+  padding: clamp(13px, 4vw, 18px) !important;
+}
+.main-scroll .card-outline:has(button[aria-label="Desmarcar hábito"]) > div,
+.main-scroll .card-outline:has(button[aria-label="Marcar hábito como concluído"]) > div {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.main-scroll .card-outline:has(button[aria-label="Desmarcar hábito"]) > div > div:first-child,
+.main-scroll .card-outline:has(button[aria-label="Marcar hábito como concluído"]) > div > div:first-child {
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.main-scroll .card-outline:has(button[aria-label="Desmarcar hábito"]) > button,
+.main-scroll .card-outline:has(button[aria-label="Marcar hábito como concluído"]) > button {
+  width: var(--touch-size) !important;
+  height: var(--touch-size) !important;
+  min-width: var(--touch-size) !important;
+  flex: 0 0 var(--touch-size);
+}
+
+/* Perfil: valores longos não comprimem a identificação nem os controles. */
+.profile-identity { min-width: 0; gap: 14px !important; }
+.profile-identity > div:nth-child(2) { overflow-wrap: anywhere; }
+.profile-identity > div:nth-child(2) > div { line-height: 1.35; }
+.profile-stats { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; gap: 8px !important; }
+.profile-stat { min-width: 0; padding: 12px 5px !important; }
+.profile-stat > div:last-child { line-height: 1.3; overflow-wrap: anywhere; }
+.profile-detail-row { min-width: 0; }
+.profile-detail-row > div:last-child { min-width: 0; }
+.profile-detail-row > div:last-child > span {
+  min-width: 0;
+  flex: 1 1 auto;
+  overflow-wrap: anywhere;
+  line-height: 1.45;
+}
+.profile-detail-row button { width: var(--touch-size) !important; height: var(--touch-size) !important; min-width: var(--touch-size) !important; flex: 0 0 var(--touch-size); }
+
+/* Ajustes: rolagem integral e controles que acomodam rótulos maiores. */
+.settings-section { min-width: 0; padding: 20px 0; }
+.settings-section p { line-height: 1.5; }
+.settings-section button { min-height: var(--touch-size); line-height: 1.35; white-space: normal; }
+.settings-section > div[style*="grid-template-columns"] { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; }
+.settings-section .switch-track { flex: 0 0 48px; min-width: 48px; min-height: 28px; }
+.settings-section > div:has(> button[role="switch"]) { align-items: flex-start !important; }
+.settings-section > div:has(> button[role="switch"]) > div { min-width: 0; line-height: 1.45; }
+.settings-logout { min-height: var(--touch-size); }
+
+/* Folhas e formulários: rolagem segura com teclado, notch e viewport reduzida. */
+.sheet-backdrop {
+  padding-top: var(--safe-top);
+  overscroll-behavior: contain;
+}
+.sheet-panel {
+  width: min(100%, 480px);
+  max-height: min(92dvh, calc(100dvh - var(--safe-top) - 8px));
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  padding: 12px var(--content-gutter) max(20px, var(--safe-bottom));
+  scroll-padding-bottom: max(24px, var(--safe-bottom));
+}
+.sheet-panel form { min-width: 0; }
+.sheet-panel form > div, .sheet-panel form > div > div { min-width: 0; }
+.sheet-panel .input-field { min-width: 0; max-width: 100%; }
+.sheet-panel h2 { line-height: 1.3; }
+.sheet-panel form > button { flex: 0 0 auto; min-height: var(--control-height); }
+.input-field {
+  min-width: 0;
+  min-height: var(--control-height);
+  border-radius: 13px;
+  line-height: 1.4;
+}
+textarea.input-field { min-height: 88px; resize: vertical; }
+.btn-primary, .btn-secondary { min-height: var(--control-height); line-height: 1.35; white-space: normal; }
+
+/* Login, cadastro e recuperação: fluxo rolável em telas baixas e com teclado. */
+.app-shell:has(form) > div:not(.toast-banner) {
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  justify-content: flex-start !important;
+  gap: clamp(20px, 5vh, 38px) !important;
+  padding: calc(24px + var(--safe-top)) var(--content-gutter) calc(20px + var(--safe-bottom)) !important;
+}
+.app-shell:has(form) form { width: 100%; max-width: 440px; align-self: center; }
+.app-shell:has(form) form > div { min-width: 0; }
+.app-shell:has(form) label { line-height: 1.4; }
+.app-shell:has(form) input { font-size: max(16px, .9375rem); }
+.app-shell:has(form) form > button { flex: 0 0 auto; }
+
+/* Navegação e ação flutuante respeitam a área de gesto do Android. */
+.bottom-nav {
+  bottom: 0;
+  padding: 7px 10px max(8px, var(--safe-bottom));
+  gap: 4px;
+}
+.nav-item {
+  min-width: 0;
+  min-height: 56px;
+  padding: 5px 2px;
+  border-radius: 16px;
+  line-height: 1.2;
+}
+.nav-item span { max-width: 100%; overflow-wrap: anywhere; }
+.fab-btn {
+  right: max(var(--content-gutter), calc(50% - 220px));
+  bottom: calc(78px + var(--safe-bottom));
+  width: 58px;
+  height: 58px;
+  border-radius: 19px;
+  box-shadow: 0 5px 16px rgba(11, 11, 11, .16);
+}
+.toast-banner { max-width: min(440px, calc(100% - 32px)); line-height: 1.4; }
+
+@media (max-width: 360px) {
+  .top-header { padding-left: 14px; padding-right: 14px; }
+  .main-scroll { padding-left: 14px; padding-right: 14px; }
+  .profile-stats { gap: 5px !important; }
+  .main-scroll > div:has(> button[aria-label="Concluir tarefa"]) { gap: 9px !important; }
+  .main-scroll > div:has(> button[aria-label="Concluir tarefa"]) > button { width: 40px !important; height: 40px !important; min-width: 40px !important; flex-basis: 40px; }
+}
+
+@media (max-height: 680px) {
+  .app-shell:has(form) > div:not(.toast-banner) { gap: 18px !important; }
+  .sheet-panel { max-height: calc(100dvh - var(--safe-top) - 4px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; transition-duration: .01ms !important; }
+}

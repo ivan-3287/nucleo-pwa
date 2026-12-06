@@ -72,6 +72,13 @@
     const [pendingBiometricUser, setPendingBiometricUser] = useState(null);
 
     useEffect(() => {
+      if (currentUser && pendingBiometricUser && currentUser.email === pendingBiometricUser.email) {
+        setPendingBiometricUser(null);
+        notify('Deseja ativar a biometria neste APK?');
+      }
+    }, [currentUser, pendingBiometricUser]);
+
+    useEffect(() => {
       if (isApkTwa) checkBiometricSupport().then(setBioSupported);
     }, [isApkTwa]);
 

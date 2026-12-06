@@ -322,3 +322,32 @@ body {
   from { transform: translateY(100%); }
   to { transform: translateY(0); }
 }
+
+
+/* Núcleo UI fixes: keep scrollable content clear of fixed navigation and FAB. */
+.main-scroll {
+  padding-bottom: calc(176px + var(--safe-bottom));
+}
+
+.bottom-nav {
+  padding-bottom: calc(10px + var(--safe-bottom));
+}
+
+.fab-btn {
+  bottom: calc(112px + var(--safe-bottom));
+}
+
+@media (max-width: 380px) {
+  .main-scroll {
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+  .bottom-nav {
+    padding-left: 8px;
+    padding-right: 8px;
+  }
+  .nav-item {
+    border-radius: 12px;
+    font-size: 0.68rem;
+  }
+}

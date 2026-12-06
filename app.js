@@ -1065,7 +1065,6 @@
     }
 
     const tabTitles = { tasks: 'Tarefas', habits: 'Hábitos', profile: 'Meu Perfil', settings: 'Ajustes' };
-    const quickLockActive = !!(quickLock && quickLock.enabled && quickLock.pin);
 
     return h('div', { className: 'app-shell' },
       toast ? h('div', { className: 'toast-banner', role: 'status' }, h('span', null, toast)) : null,
@@ -1081,17 +1080,6 @@
           )
         ),
         h('div', { style: { display: 'flex', alignItems: 'center', gap: '8px' } },
-          quickLockActive
-            ? h('button', {
-                type: 'button',
-                onClick: () => { setUnlockPinInput(''); setIsLocked(true); },
-                'aria-label': 'Bloquear aplicativo',
-                style: {
-                  width: 40, height: 40, borderRadius: 12, border: '1px solid #EAEAEA',
-                  background: '#FFFFFF', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer'
-                }
-              }, h(SvgIcon, { name: 'lock', size: 18 }))
-            : null,
           sheetsUrl && !currentUser.isDemo
             ? h('button', {
                 type: 'button',
@@ -1366,67 +1354,6 @@
         ],
 
         activeTab === 'settings' && [
-          // --- Security & Biometric / 4-Digit PIN Card ---
-          h('div', { key: 'set-security', className: 'settings-section', style: { display: 'flex', flexDirection: 'column', gap: '12px' } },
-            h('div', { style: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px' } },
-              h('div', { style: { display: 'flex', alignItems: 'center', gap: '10px' } },
-                h('div', {
-                  style: {
-                    width: 38, height: 38, borderRadius: 12, background: '#0B0B0B', color: '#FFFFFF',
-                    display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0
-                  }
-                }, h(SvgIcon, { name: bioSupported ? 'fingerprint' : 'lock', size: 19, color: '#FFFFFF' })),
-                h('div', null,
-                  h('div', { style: { fontSize: '0.92rem', fontWeight: 700 } }, 'Impressão Digital & PIN'),
-                  h('div', { style: { fontSize: '0.76rem', color: '#525252', marginTop: '2px' } },
-                    quickLockActive
-                      ? (quickLock.biometricCredId && bioSupported ? 'Impressão digital e PIN ativos' : 'PIN rápido de 4 dígitos ativo')
-                      : 'Desbloqueio rápido desativado'
-                  )
-                )
-              )
-            ),
-
-            !quickLockActive
-              ? h('button', {
-                  type: 'button',
-                  className: 'btn-primary',
-                  style: { minHeight: 44 },
-                  onClick: openPinSetupFlow
-                }, 'Ativar desbloqueio rápido')
-              : h('div', { style: { display: 'flex', flexDirection: 'column', gap: '8px' } },
-                  h('div', { style: { display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px' } },
-                    h('button', {
-                      type: 'button',
-                      className: 'btn-secondary',
-                      onClick: openPinSetupFlow
-                    }, 'Alterar PIN'),
-                    h('button', {
-                      type: 'button',
-                      className: 'btn-secondary',
-                      onClick: () => { setUnlockPinInput(''); setIsLocked(true); }
-                    }, 'Bloquear agora')
-                  ),
-                  bioSupported && !quickLock.biometricCredId
-                    ? h('button', {
-                        type: 'button',
-                        className: 'btn-secondary',
-                        style: { width: '100%' },
-                        disabled: bioVerifying,
-                        onClick: handleEnableBiometricInSetup
-                      }, h(SvgIcon, { name: 'fingerprint', size: 17 }), 'Vincular impressão digital')
-                    : null,
-                  h('button', {
-                    type: 'button',
-                    onClick: () => { setQuickLock(null); setIsLocked(false); notify('Desbloqueio rápido desativado'); },
-                    style: {
-                      border: 'none', background: 'none', padding: '6px', fontSize: '0.78rem',
-                      fontWeight: 600, color: '#737373', textDecoration: 'underline', cursor: 'pointer'
-                    }
-                  }, 'Desativar proteção por PIN / Biometria')
-                )
-          ),
-
           h('div', { key: 'set-db', className: 'settings-section' },
             h('div', { style: { fontSize: '0.92rem', fontWeight: 700, marginBottom: '4px' } }, 'Sincronização em Nuvem'),
             h('p', { style: { margin: '0 0 12px', fontSize: '0.8rem', color: '#525252' } },
@@ -1539,65 +1466,6 @@
             h('span', null, tab.label)
           );
         })
-      ),
-
-      // PIN & Biometric Setup Sheet
-      h(BottomSheet, {
-        open: pinSetupOpen,
-        onClose: () => setPinSetupOpen(false),
-        title: pinSetupStep === 1 ? 'Criar PIN de 4 dígitos' : pinSetupStep === 2 ? 'Confirmar PIN' : 'Vincular Impressão Digital'
-      },
-        pinSetupStep === 1 && h('div', { style: { display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '16px', paddingBottom: '8px' } },
-          h('p', { style: { margin: 0, fontSize: '0.84rem', color: '#525252', textAlign: 'center' } },
-            'Escolha um código numérico de 4 dígitos para desbloquear o Núcleo rapidamente.'
-          ),
-          h(PinKeypad, {
-            value: pinFirstDraft,
-            onChange: (val) => {
-              if (prefs.haptics && navigator.vibrate) { try { navigator.vibrate(10); } catch (e) {} }
-              setPinFirstDraft(val);
-            },
-            showBiometricBtn: false
-          })
-        ),
-
-        pinSetupStep === 2 && h('div', { style: { display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '16px', paddingBottom: '8px' } },
-          h('p', { style: { margin: 0, fontSize: '0.84rem', color: '#525252', textAlign: 'center' } },
-            'Digite novamente os mesmos 4 dígitos para confirmar.'
-          ),
-          h(PinKeypad, {
-            value: pinConfirmDraft,
-            onChange: (val) => {
-              if (prefs.haptics && navigator.vibrate) { try { navigator.vibrate(10); } catch (e) {} }
-              setPinConfirmDraft(val);
-            },
-            showBiometricBtn: false
-          })
-        ),
-
-        pinSetupStep === 3 && h('div', { style: { display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '16px', textAlign: 'center' } },
-          h('div', {
-            style: {
-              width: 56, height: 56, borderRadius: 18, background: '#0B0B0B', color: '#FFFFFF',
-              display: 'flex', alignItems: 'center', justifyContent: 'center'
-            }
-          }, h(SvgIcon, { name: 'fingerprint', size: 28, color: '#FFFFFF' })),
-          h('p', { style: { margin: 0, fontSize: '0.86rem', color: '#525252', lineHeight: 1.45 } },
-            'Seu PIN foi salvo. Deseja ativar também a impressão digital do aparelho para entrar com um toque?'
-          ),
-          h('button', {
-            type: 'button',
-            className: 'btn-primary',
-            disabled: bioVerifying,
-            onClick: handleEnableBiometricInSetup
-          }, bioVerifying ? 'Aguardando digital...' : 'Ativar impressão digital'),
-          h('button', {
-            type: 'button',
-            className: 'btn-secondary',
-            style: { width: '100%' },
-            onClick: () => { setPinSetupOpen(false); notify('PIN rápido de 4 dígitos ativado'); }
-          }, 'Usar apenas o PIN')
-        )
       ),
 
       h(BottomSheet, {

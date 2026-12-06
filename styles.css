@@ -351,3 +351,77 @@ body {
     font-size: 0.68rem;
   }
 }
+
+
+/* Partial visual redesign: quieter surfaces, clearer hierarchy, tighter mobile rhythm. */
+.top-header {
+  min-height: 64px;
+  padding: calc(10px + var(--safe-top)) 18px 10px;
+  background: rgba(255, 255, 255, 0.97);
+}
+
+.top-header h1 {
+  font-size: 1.05rem !important;
+  letter-spacing: -0.025em !important;
+}
+
+.main-scroll {
+  padding: 16px 18px calc(176px + var(--safe-bottom));
+  gap: 14px;
+}
+
+.card-outline {
+  border-color: #EEEEEE;
+  border-radius: 18px;
+  padding: 15px;
+}
+
+.card-dark {
+  border-radius: 18px;
+  padding: 16px;
+}
+
+.bottom-nav {
+  padding: 7px 10px calc(9px + var(--safe-bottom));
+  gap: 5px;
+  box-shadow: 0 -5px 20px rgba(0, 0, 0, 0.035);
+}
+
+.nav-item {
+  min-height: 54px;
+  gap: 5px;
+  border-radius: 15px;
+  font-size: 0.70rem;
+}
+
+.fab-btn {
+  width: 56px;
+  height: 56px;
+  border-radius: 18px;
+  right: max(18px, calc(50vw - 222px));
+  bottom: calc(112px + var(--safe-bottom));
+  box-shadow: 0 5px 16px rgba(11, 11, 11, 0.16);
+}
+
+.btn-primary {
+  border-radius: 14px;
+}
+
+.btn-secondary,
+.input-field {
+  border-radius: 13px;
+}
+
+@media (max-width: 380px) {
+  .main-scroll {
+    padding-left: 14px;
+    padding-right: 14px;
+  }
+  .card-outline {
+    padding: 13px;
+  }
+  .nav-item {
+    min-height: 52px;
+    font-size: 0.66rem;
+  }
+}

@@ -322,3 +322,40 @@ body {
   from { transform: translateY(100%); }
   to { transform: translateY(0); }
 }
+
+
+/* Núcleo UI refinement — approved visual direction */
+.card-dark.task-progress-panel,
+.card-dark.habit-week-panel {
+  background: var(--surface-soft);
+  color: var(--ink-primary);
+  border: 1px solid var(--border-subtle);
+  border-radius: 18px;
+}
+.task-progress-panel span:first-child,
+.habit-week-panel span { color: var(--ink-secondary) !important; }
+.task-progress-panel > div:last-child { background: #E3E3E3 !important; }
+.task-progress-panel > div:last-child > div { background: var(--ink-primary) !important; }
+.habit-week-panel button {
+  background: #FFFFFF !important;
+  color: var(--ink-primary) !important;
+  border-color: var(--border-subtle) !important;
+}
+.habit-week-panel button[aria-pressed="true"],
+.habit-week-panel button:focus-visible { border-color: var(--ink-primary) !important; }
+.task-row,
+.habit-row {
+  border-radius: 14px;
+  border-color: #EEEEEE;
+  box-shadow: none;
+}
+.profile-identity { padding: 20px; border-radius: 20px; }
+.profile-stat { border-radius: 14px; border-color: transparent; background: var(--surface-soft); }
+.profile-info { padding: 18px; border-radius: 18px; }
+.profile-info > div + div { border-top: 1px solid var(--border-subtle); padding-top: 14px; }
+.main-scroll { gap: 16px; }
+@media (max-width: 360px) {
+  .main-scroll { padding-left: 14px; padding-right: 14px; }
+  .bottom-nav { padding-left: 6px; padding-right: 6px; gap: 2px; }
+  .nav-item { font-size: 0.68rem; }
+}

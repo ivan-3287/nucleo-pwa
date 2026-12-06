@@ -665,7 +665,7 @@
             localUsers[email] = { password: authPass, profile: u };
             localStorage.setItem(STORAGE_KEYS.USERS_CACHE, JSON.stringify(localUsers));
             setCurrentUser(u);
-            if (quickLock && quickLock.savedUser && quickLock.savedUser.email === u.email) {
+            if (isApkTwa && bioSupported && quickLock && quickLock.biometricCredId && quickLock.savedUser && quickLock.savedUser.email === u.email) {
               setQuickLock({ ...quickLock, savedUser: u });
             }
             await pullFromCloud(u);
@@ -1568,7 +1568,15 @@
             key: 'set-logout',
             type: 'button',
             className: 'settings-logout',
-            onClick: () => { setAuthView(quickLock && quickLock.enabled && quickLock.savedUser && quickLock.biometricCredId ? 'remembered' : 'login'); setCurrentUser(null); setIsLocked(false); setActiveTab('tasks'); notify('Sessão encerrada'); }
+            onClick: () => {
+              const canRemember = isApkTwa && quickLock && quickLock.savedUser && quickLock.biometricCredId;
+              setAuthEmail('');
+              setAuthPass('');
+              setAuthView(canRemember ? 'remembered' : 'login');
+              setCurrentUser(null);
+              setActiveTab('tasks');
+              notify('Sessão encerrada');
+            }
           }, h(SvgIcon, { name: 'logout', size: 18 }), 'Sair da conta')
         ]
       ),

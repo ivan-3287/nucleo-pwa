@@ -957,87 +957,22 @@
     const bestStreak = useMemo(() => habits.reduce((max, item) => Math.max(max, item.streak || 0), 0), [habits]);
 
     // =========================================================================
-    // QUICK UNLOCK SCREEN (Fingerprint WebAuthn + 4-Digit PIN Keypad)
-    // =========================================================================
-    const lockUser = currentUser || (quickLock && quickLock.savedUser);
-    if (isLocked && quickLock && quickLock.enabled && lockUser && !(quickLock.biometricCredId && bioSupported)) {
-      const hasBio = !!(quickLock.biometricCredId && bioSupported);
-      return h('div', { className: 'app-shell' },
-        toast ? h('div', { className: 'toast-banner', role: 'status' }, h('span', null, toast)) : null,
-        h('div', {
-          style: {
-            flex: 1,
-            padding: 'calc(40px + env(safe-area-inset-top, 0px)) 24px 32px',
-            display: 'flex',
-            flexDirection: 'column',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            gap: '24px'
-          }
-        },
-          h('div', { style: { display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center', gap: '10px' } },
-            h(IconNucleoMark, { size: 46 }),
-            h('div', { style: { marginTop: '4px' } },
-              h('div', { style: { fontSize: '1.15rem', fontWeight: 700, letterSpacing: '-0.02em' } }, lockUser.name),
-              h('div', { style: { fontSize: '0.82rem', color: '#737373', marginTop: '2px' } },
-                hasBio ? 'Toque no sensor digital ou digite seu PIN' : 'Digite seu PIN de 4 dígitos para entrar'
-              )
-            )
-          ),
-
-          h('div', { style: { width: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '16px' } },
-            h(PinKeypad, {
-              value: unlockPinInput,
-              onChange: (val) => {
-                if (prefs.haptics && navigator.vibrate) {
-                  try { navigator.vibrate(10); } catch (e) {}
-                }
-                setUnlockPinInput(val);
-              },
-              showBiometricBtn: hasBio,
-              onBiometricTap: handleBiometricUnlock,
-              disabled: bioVerifying
-            }),
-            hasBio
-              ? h('button', {
-                  type: 'button',
-                  className: 'btn-secondary',
-                  style: { minHeight: 42, padding: '0 16px', fontSize: '0.82rem' },
-                  disabled: bioVerifying,
-                  onClick: handleBiometricUnlock
-                }, h(SvgIcon, { name: 'fingerprint', size: 18 }), bioVerifying ? 'Aguardando sensor...' : 'Usar impressão digital')
-              : null
-          ),
-
-          h('button', {
-            type: 'button',
-            onClick: () => {
-              setUnlockPinInput('');
-              setIsLocked(false);
-              setAuthView('login');
-              setCurrentUser(null);
-            },
-            style: {
-              border: 'none',
-              background: 'none',
-              padding: '8px',
-              fontSize: '0.83rem',
-              fontWeight: 600,
-              color: '#525252',
-              textDecoration: 'underline',
-              cursor: 'pointer'
-            }
-          }, 'Entrar com e-mail e senha')
-        )
-      );
-    }
-
-    // =========================================================================
     // LOGIN / REGISTER / RECOVER SCREEN (Clean native layout)
     // =========================================================================
     if (!currentUser) {
-      const hasSavedQuickUnlock = !!(quickLock && quickLock.enabled && quickLock.pin && quickLock.savedUser);
-      const remembered = !!(hasSavedQuickUnlock && quickLock.biometricCredId && bioSupported && authView === 'remembered');
+      const remembered = !!(isApkTwa && quickLock && quickLock.savedUser && quickLock.biometricCredId && bioSupported && authView === 'remembered');
+      const openPasswordLogin = () => {
+        setAuthView('login');
+        setAuthEmail(quickLock && quickLock.savedUser ? (quickLock.savedUser.email || '') : authEmail);
+        setAuthPass('');
+        setShowPass(false);
+      };
+      const switchAccount = () => {
+        setAuthView('login');
+        setAuthEmail('');
+        setAuthPass('');
+        setShowPass(false);
+      };
       const authBack = () => {
         setAuthView('login');
         setAuthPass('');
@@ -1069,7 +1004,7 @@
             authBrand
           ),
           h('main', { className: 'auth-main' },
-            authView === 'login' && h('form', { className: 'auth-form', onSubmit: handleLogin },
+            (authView === 'login' || (authView === 'remembered' && !remembered)) && h('form', { className: 'auth-form', onSubmit: handleLogin },
               h('div', { className: 'auth-heading' },
                 h('h1', null, 'Entrar'),
                 h('p', null, 'Organize sua rotina com calma.')
@@ -1083,19 +1018,15 @@
               ), h('button', { type: 'button', className: 'auth-link', onClick: () => { setAuthView('recover'); setRecoverStep(1); } }, 'Esqueceu a senha?')),
               h('button', { type: 'submit', className: 'auth-primary', disabled: authLoading }, authLoading ? 'Entrando...' : 'Entrar'),
             ),
-            authView === 'remembered' && h('form', { className: 'auth-form', onSubmit: handleLogin },
+            authView === 'remembered' && remembered && h('div', { className: 'auth-form auth-remembered' },
               h('div', { className: 'auth-heading' },
                 h('h1', null, 'Olá novamente'),
                 h('p', null, 'Continue de onde você parou.')
               ),
-              field('E-mail', h('input', { className: 'auth-input auth-input-saved', type: 'email', value: quickLock.savedUser.email || '', readOnly: true, autoComplete: 'username' }),
-                h('button', { type: 'button', className: 'auth-link', onClick: authBack }, 'Trocar de conta')),
-              field('Acesso biométrico', h('div', { className: 'auth-bio-field', 'aria-live': 'polite' },
-                h(SvgIcon, { name: 'fingerprint', size: 22, color: '#666666' }),
-                h('span', null, bioVerifying ? 'Aguardando autenticação…' : 'Use sua impressão digital no botão abaixo')
-              ), h('button', { type: 'button', className: 'auth-link', onClick: () => { setAuthEmail(quickLock.savedUser.email || ''); setAuthView('recover'); setRecoverStep(1); } }, 'Esqueceu a senha?')),
-              h('button', { type: 'button', className: 'auth-primary', disabled: bioVerifying, onClick: handleBiometricUnlock }, bioVerifying ? 'Aguardando autenticação…' : 'Entrar com biometria'),
-              h('button', { type: 'button', className: 'auth-secondary auth-text-action', onClick: authBack }, 'Entrar com outra conta')
+              field('E-mail', h('input', { className: 'auth-input auth-input-saved', type: 'email', value: quickLock.savedUser.email || '', readOnly: true, autoComplete: 'username' })),
+              h('button', { type: 'button', className: 'auth-primary', disabled: bioVerifying, onClick: handleBiometricUnlock }, bioVerifying ? 'Aguardando autenticação…' : 'Entrar'),
+              h('button', { type: 'button', className: 'auth-text-action', onClick: openPasswordLogin }, 'Entrar com senha'),
+              h('button', { type: 'button', className: 'auth-text-action', onClick: switchAccount }, 'Trocar de conta')
             ),
             authView === 'register' && h('form', { className: 'auth-form', onSubmit: handleRegister },
               h('div', { className: 'auth-heading' },

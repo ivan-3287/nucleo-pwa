@@ -69,6 +69,7 @@
     });
     const [bioSupported, setBioSupported] = useState(false);
     const [bioVerifying, setBioVerifying] = useState(false);
+    const [pendingBiometricUser, setPendingBiometricUser] = useState(null);
 
     useEffect(() => {
       if (isApkTwa) checkBiometricSupport().then(setBioSupported);
@@ -180,12 +181,65 @@
     }, [currentUser]);
 
     // Biometrics are a local convenience for the Android APK, not server-side authentication.
+    async function registerApkBiometric(userObj) {
+      if (!isApkTwa || !bioSupported || !userObj || bioVerifying) return;
+      setBioVerifying(true);
+      try {
+        const challenge = new Uint8Array(32);
+        window.crypto.getRandomValues(challenge);
+        const credential = await navigator.credentials.create({
+          publicKey: {
+            challenge,
+            rp: { name: 'Núcleo', id: window.location.hostname },
+            user: {
+              id: new TextEncoder().encode(userObj.email || 'nucleo-user'),
+              name: userObj.email || 'usuario@nucleo.app',
+              displayName: userObj.name || 'Usuário Núcleo'
+            },
+            pubKeyCredParams: [{ type: 'public-key', alg: -7 }, { type: 'public-key', alg: -257 }],
+            authenticatorSelection: {
+              authenticatorAttachment: 'platform',
+              userVerification: 'required',
+              residentKey: 'preferred'
+            },
+            timeout: 60000,
+            attestation: 'none'
+          }
+        });
+        if (!credential || !credential.rawId) throw new Error('Credencial biométrica não retornada.');
+        setQuickLock({ biometricCredId: btoa(String.fromCharCode(...new Uint8Array(credential.rawId))).replace(/\\+/g, '-').replace(/\\//g, '_').replace(/=+$/, ''), savedUser: userObj });
+        setPendingBiometricUser(null);
+        notify('Biometria ativada neste APK');
+      } catch (err) {
+        notify('Não foi possível ativar a biometria neste aparelho.');
+      } finally {
+        setBioVerifying(false);
+      }
+    }
+
     async function handleBiometricUnlock() {
       if (!isApkTwa || !quickLock || !quickLock.biometricCredId || !quickLock.savedUser || bioVerifying) return;
       setBioVerifying(true);
       try {
-        const verified = await verifyPlatformBiometric(quickLock.biometricCredId);
-        if (!verified) {
+        const assertion = await navigator.credentials.get({
+          publicKey: {
+            challenge: window.crypto.getRandomValues(new Uint8Array(32)),
+            rpId: window.location.hostname,
+            allowCredentials: [{
+              id: (() => {
+                const value = quickLock.biometricCredId;
+                const base64 = value.replace(/-/g, '+').replace(/_/g, '/');
+                const raw = atob(base64 + '='.repeat((4 - (base64.length % 4)) % 4));
+                return Uint8Array.from(raw, ch => ch.charCodeAt(0)).buffer;
+              })(),
+              type: 'public-key',
+              transports: ['internal']
+            }],
+            userVerification: 'required',
+            timeout: 60000
+          }
+        });
+        if (!assertion) {
           notify('Não foi possível confirmar a biometria. Entre com sua senha.');
           return;
         }
@@ -282,6 +336,9 @@
             };
             localUsers[email] = { password: authPass, profile: u };
             localStorage.setItem(STORAGE_KEYS.USERS_CACHE, JSON.stringify(localUsers));
+            if (isApkTwa && bioSupported && (!quickLock || !quickLock.biometricCredId)) {
+              setPendingBiometricUser(u);
+            }
             setCurrentUser(u);
             if (isApkTwa && bioSupported && quickLock && quickLock.biometricCredId && quickLock.savedUser && quickLock.savedUser.email === u.email) {
               setQuickLock({ ...quickLock, savedUser: u });

@@ -54,45 +54,525 @@
     return list;
   }
 
-    // Biometria exclusiva do APK Android (Trusted Web Activity).
-    // A PWA aberta em navegador utiliza somente e-mail e senha.
-    const isApkTwa = (() => {
-      try { return document.referrer.startsWith('android-app://'); }
-      catch (e) { return false; }
-    })();
+  // --- Base64URL helpers for WebAuthn ---
+  function bufferToBase64url(buf) {
+    const bytes = new Uint8Array(buf);
+    let binary = '';
+    for (let i = 0; i < bytes.byteLength; i++) {
+      binary += String.fromCharCode(bytes[i]);
+    }
+    return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  }
 
+  function base64urlToBuffer(base64url) {
+    const pad = '='.repeat((4 - (base64url.length % 4)) % 4);
+    const base64 = (base64url + pad).replace(/-/g, '+').replace(/_/g, '/');
+    const raw = atob(base64);
+    const out = new Uint8Array(raw.length);
+    for (let i = 0; i < raw.length; i++) {
+      out[i] = raw.charCodeAt(i);
+    }
+    return out.buffer;
+  }
+
+  async function checkBiometricSupport() {
+    try {
+      if (typeof window === 'undefined' || !window.PublicKeyCredential || !navigator.credentials) {
+        return false;
+      }
+      if (typeof window.PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable === 'function') {
+        const available = await window.PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable();
+        return !!available;
+      }
+      return false;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  async function registerPlatformBiometric(user) {
+    const challenge = new Uint8Array(32);
+    window.crypto.getRandomValues(challenge);
+    const userId = new TextEncoder().encode(user.email || 'nucleo-user');
+    const rpId = window.location.hostname;
+
+    const cred = await navigator.credentials.create({
+      publicKey: {
+        challenge,
+        rp: {
+          name: 'Núcleo',
+          id: rpId
+        },
+        user: {
+          id: userId,
+          name: user.email || 'usuario@nucleo.app',
+          displayName: user.name || 'Usuário Núcleo'
+        },
+        pubKeyCredParams: [
+          { type: 'public-key', alg: -7 },
+          { type: 'public-key', alg: -257 }
+        ],
+        authenticatorSelection: {
+          authenticatorAttachment: 'platform',
+          userVerification: 'required',
+          residentKey: 'preferred'
+        },
+        timeout: 60000,
+        attestation: 'none'
+      }
+    });
+
+    if (!cred || !cred.rawId) {
+      throw new Error('Credencial biométrica não retornada.');
+    }
+    return bufferToBase64url(cred.rawId);
+  }
+
+  async function verifyPlatformBiometric(credentialId) {
+    const challenge = new Uint8Array(32);
+    window.crypto.getRandomValues(challenge);
+
+    const assertion = await navigator.credentials.get({
+      publicKey: {
+        challenge,
+        rpId: window.location.hostname,
+        allowCredentials: [
+          {
+            id: base64urlToBuffer(credentialId),
+            type: 'public-key',
+            transports: ['internal']
+          }
+        ],
+        userVerification: 'required',
+        timeout: 60000
+      }
+    });
+
+    return !!assertion;
+  }
+
+  const DEMO_TASKS = [
+    {
+      id: 't-1',
+      title: 'Revisar prioridades essenciais da semana',
+      notes: 'Definir 3 entregas principais antes de abrir mensagens.',
+      dueTime: '08:30',
+      dueDate: getTodayISO(),
+      priority: 'Alta',
+      completed: true
+    },
+    {
+      id: 't-2',
+      title: 'Organizar bloco de foco profundo (90 min)',
+      notes: 'Silenciar notificações e concluir etapa principal do projeto.',
+      dueTime: '10:00',
+      dueDate: getTodayISO(),
+      priority: 'Alta',
+      completed: false
+    },
+    {
+      id: 't-3',
+      title: 'Confirmar compromissos de amanhã',
+      notes: 'Checar horários e deslocamentos.',
+      dueTime: '17:30',
+      dueDate: getTodayISO(),
+      priority: 'Média',
+      completed: false
+    }
+  ];
+
+  const DEMO_HABITS = [
+    {
+      id: 'h-1',
+      title: 'Hidratação matinal (500 ml)',
+      target: 'Diário • Manhã',
+      streak: 12,
+      completedDates: [getTodayISO()]
+    },
+    {
+      id: 'h-2',
+      title: 'Leitura focada de 20 páginas',
+      target: 'Diário • Noite',
+      streak: 7,
+      completedDates: []
+    },
+    {
+      id: 'h-3',
+      title: 'Caminhada ou treino físico (30 min)',
+      target: '5x na semana',
+      streak: 4,
+      completedDates: [getTodayISO()]
+    }
+  ];
+
+  function IconNucleoMark(props) {
+    const size = props.size || 28;
+    const inverted = !!props.inverted;
+    const bg = inverted ? '#FFFFFF' : '#0B0B0B';
+    const fg = inverted ? '#0B0B0B' : '#FFFFFF';
+    return h('svg', { width: size, height: size, viewBox: '0 0 36 36', fill: 'none', 'aria-hidden': 'true' },
+      h('rect', { x: 2, y: 2, width: 32, height: 32, rx: 10, fill: bg }),
+      h('circle', { cx: 18, cy: 18, r: 8.5, stroke: fg, strokeWidth: 1.85 }),
+      h('circle', { cx: 18, cy: 18, r: 2.8, fill: fg }),
+      h('line', { x1: 18, y1: 6.5, x2: 18, y2: 10.5, stroke: fg, strokeWidth: 1.85, strokeLinecap: 'round' }),
+      h('line', { x1: 18, y1: 25.5, x2: 18, y2: 29.5, stroke: fg, strokeWidth: 1.85, strokeLinecap: 'round' }),
+      h('line', { x1: 6.5, y1: 18, x2: 10.5, y2: 18, stroke: fg, strokeWidth: 1.85, strokeLinecap: 'round' }),
+      h('line', { x1: 25.5, y1: 18, x2: 29.5, y2: 18, stroke: fg, strokeWidth: 1.85, strokeLinecap: 'round' })
+    );
+  }
+
+  function SvgIcon(props) {
+    const { name, size = 20, color = 'currentColor' } = props;
+    const common = {
+      width: size,
+      height: size,
+      viewBox: '0 0 24 24',
+      fill: 'none',
+      stroke: color,
+      strokeWidth: 1.75,
+      strokeLinecap: 'round',
+      strokeLinejoin: 'round',
+      'aria-hidden': 'true'
+    };
+
+    switch (name) {
+      case 'tasks':
+        return h('svg', common,
+          h('rect', { x: 3.5, y: 3.5, width: 17, height: 17, rx: 4.5 }),
+          h('path', { d: 'M8.5 12.2l2.3 2.3 4.8-5' })
+        );
+      case 'habits':
+        return h('svg', common,
+          h('circle', { cx: 12, cy: 12, r: 8.5 }),
+          h('circle', { cx: 12, cy: 12, r: 3.5 }),
+          h('path', { d: 'M12 3.5v2M12 18.5v2M3.5 12h2M18.5 12h2' })
+        );
+      case 'profile':
+        return h('svg', common,
+          h('circle', { cx: 12, cy: 8.5, r: 3.5 }),
+          h('path', { d: 'M5 19.5c1.5-3.4 4.1-5 7-5s5.5 1.6 7 5' })
+        );
+      case 'settings':
+        return h('svg', common,
+          h('line', { x1: 4, y1: 7, x2: 20, y2: 7 }),
+          h('circle', { cx: 9, cy: 7, r: 2.3, fill: '#FFFFFF' }),
+          h('line', { x1: 4, y1: 17, x2: 20, y2: 17 }),
+          h('circle', { cx: 15, cy: 17, r: 2.3, fill: '#FFFFFF' })
+        );
+      case 'cloud':
+        return h('svg', common,
+          h('path', { d: 'M7 18h10a4 4 0 0 0 .6-7.95A5.5 5.5 0 0 0 7 9.5 4.2 4.2 0 0 0 7 18z' })
+        );
+      case 'plus':
+        return h('svg', common,
+          h('line', { x1: 12, y1: 5, x2: 12, y2: 19 }),
+          h('line', { x1: 5, y1: 12, x2: 19, y2: 12 })
+        );
+      case 'check':
+        return h('svg', common,
+          h('polyline', { points: '5 12.5 9.5 17 19 7.5' })
+        );
+      case 'pencil':
+        return h('svg', common,
+          h('path', { d: 'M15.5 4.5l4 4L8 20H4v-4L15.5 4.5z' })
+        );
+      case 'trash':
+        return h('svg', common,
+          h('polyline', { points: '4 7 20 7' }),
+          h('path', { d: 'M9 7V4.8A.8.8 0 0 1 9.8 4h4.4a.8.8 0 0 1 .8.8V7' }),
+          h('path', { d: 'M6.5 7l.9 12.2A1.5 1.5 0 0 0 8.9 20.6h6.2a1.5 1.5 0 0 0 1.5-1.4L17.5 7' })
+        );
+      case 'eye':
+        return h('svg', common,
+          h('path', { d: 'M2.5 12s3.5-6 9.5-6 9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6z' }),
+          h('circle', { cx: 12, cy: 12, r: 2.5 })
+        );
+      case 'eyeOff':
+        return h('svg', common,
+          h('path', { d: 'M3 3l18 18' }),
+          h('path', { d: 'M10.6 6.2A9.8 9.8 0 0 1 12 6c6 0 9.5 6 9.5 6a16.8 16.8 0 0 1-3.1 3.9' }),
+          h('path', { d: 'M6.5 8.5A16.5 16.5 0 0 0 2.5 12s3.5 6 9.5 6c1.6 0 3-.4 4.2-1' })
+        );
+      case 'streak':
+        return h('svg', common,
+          h('polygon', { points: '13 2 5 14 12 14 11 22 19 10 12 10 13 2' })
+        );
+      case 'close':
+        return h('svg', common,
+          h('line', { x1: 6, y1: 6, x2: 18, y2: 18 }),
+          h('line', { x1: 18, y1: 6, x2: 6, y2: 18 })
+        );
+      case 'logout':
+        return h('svg', common,
+          h('path', { d: 'M10 17l5-5-5-5' }),
+          h('line', { x1: 15, y1: 12, x2: 3, y2: 12 }),
+          h('path', { d: 'M15 4h4a1.5 1.5 0 0 1 1.5 1.5v13A1.5 1.5 0 0 1 19 20h-4' })
+        );
+      case 'sync':
+        return h('svg', common,
+          h('polyline', { points: '20 4 20 9 15 9' }),
+          h('polyline', { points: '4 20 4 15 9 15' }),
+          h('path', { d: 'M6.3 9A7.5 7.5 0 0 1 19 7l1 2M17.7 15A7.5 7.5 0 0 1 5 17l-1-2' })
+        );
+      case 'fingerprint':
+        return h('svg', common,
+          h('path', { d: 'M12 10a2 2 0 0 0-2 2c0 1.02-.1 2.51-.26 4' }),
+          h('path', { d: 'M14 13.12c0 2.38 0 6.38-1 8.88' }),
+          h('path', { d: 'M17.29 21.02c.12-.6.43-2.3.5-3.02' }),
+          h('path', { d: 'M2 12a10 10 0 0 1 18-6' }),
+          h('path', { d: 'M2 16h.01' }),
+          h('path', { d: 'M21.8 16c.2-2 .131-5.354 0-6' }),
+          h('path', { d: 'M5 19.5C5.5 18 6 15 6 12a6 6 0 0 1 .34-2' }),
+          h('path', { d: 'M8.65 22c.21-.66.45-1.32.57-2' }),
+          h('path', { d: 'M9 6.8a6 6 0 0 1 9 5.2v2' })
+        );
+      case 'lock':
+        return h('svg', common,
+          h('rect', { x: 5, y: 11, width: 14, height: 10, rx: 3 }),
+          h('path', { d: 'M8 11V7a4 4 0 0 1 8 0v4' })
+        );
+      case 'backspace':
+        return h('svg', common,
+          h('path', { d: 'M21 6H9l-6 6 6 6h12a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2z' }),
+          h('line', { x1: 17, y1: 10, x2: 13, y2: 14 }),
+          h('line', { x1: 13, y1: 10, x2: 17, y2: 14 })
+        );
+      default:
+        return null;
+    }
+  }
+
+  function PinKeypad(props) {
+    const { value, onChange, onBiometricTap, showBiometricBtn, disabled } = props;
+    const digits = ['1', '2', '3', '4', '5', '6', '7', '8', '9'];
+
+    function pressDigit(d) {
+      if (disabled || value.length >= 4) return;
+      onChange(value + d);
+    }
+
+    function pressBackspace() {
+      if (disabled || value.length === 0) return;
+      onChange(value.slice(0, -1));
+    }
+
+    const keyStyle = {
+      height: 58,
+      borderRadius: 16,
+      border: '1px solid #EAEAEA',
+      background: '#FFFFFF',
+      color: '#0B0B0B',
+      fontSize: '1.35rem',
+      fontWeight: 600,
+      display: 'flex',
+      alignItems: 'center',
+      justifyContent: 'center',
+      cursor: disabled ? 'not-allowed' : 'pointer'
+    };
+
+    return h('div', { style: { display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '20px', width: '100%' } },
+      // 4 PIN dots
+      h('div', { style: { display: 'flex', gap: '14px', alignItems: 'center', justifyContent: 'center', height: 24 } },
+        [0, 1, 2, 3].map((idx) => {
+          const filled = idx < value.length;
+          return h('span', {
+            key: idx,
+            style: {
+              width: 14,
+              height: 14,
+              borderRadius: '50%',
+              border: '1.8px solid #0B0B0B',
+              background: filled ? '#0B0B0B' : 'transparent',
+              transition: 'background 0.12s ease, transform 0.12s ease',
+              transform: filled ? 'scale(1.08)' : 'scale(1)'
+            }
+          });
+        })
+      ),
+
+      // 3x4 Numeric Grid
+      h('div', {
+        style: {
+          display: 'grid',
+          gridTemplateColumns: 'repeat(3, 1fr)',
+          gap: '10px',
+          width: '100%',
+          maxWidth: '296px'
+        }
+      },
+        digits.map((d) =>
+          h('button', {
+            key: d,
+            type: 'button',
+            style: keyStyle,
+            disabled,
+            onClick: () => pressDigit(d)
+          }, d)
+        ),
+        showBiometricBtn
+          ? h('button', {
+              type: 'button',
+              style: { ...keyStyle, background: '#0B0B0B', color: '#FFFFFF', border: '1px solid #0B0B0B' },
+              'aria-label': 'Desbloquear com impressão digital',
+              disabled,
+              onClick: onBiometricTap
+            }, h(SvgIcon, { name: 'fingerprint', size: 24, color: '#FFFFFF' }))
+          : h('div', { style: { height: 58 } }),
+        h('button', {
+          type: 'button',
+          style: keyStyle,
+          disabled,
+          onClick: () => pressDigit('0')
+        }, '0'),
+        h('button', {
+          type: 'button',
+          style: { ...keyStyle, border: '1px solid transparent', background: '#F7F7F7' },
+          'aria-label': 'Apagar dígito',
+          disabled,
+          onClick: pressBackspace
+        }, h(SvgIcon, { name: 'backspace', size: 22, color: '#0B0B0B' }))
+      )
+    );
+  }
+
+  function BottomSheet(props) {
+    const { open, onClose, title, children } = props;
+    const startYRef = useRef(null);
+    const [dragY, setDragY] = useState(0);
+
+    useEffect(() => {
+      if (!open) setDragY(0);
+    }, [open]);
+
+    if (!open) return null;
+
+    return h('div', {
+      className: 'sheet-backdrop',
+      onClick: (e) => { if (e.target === e.currentTarget) onClose(); }
+    },
+      h('div', {
+        className: 'sheet-panel',
+        style: dragY > 0 ? { transform: `translateY(${dragY}px)`, transition: 'none' } : undefined,
+        onTouchStart: (e) => { startYRef.current = e.touches[0].clientY; },
+        onTouchMove: (e) => {
+          if (startYRef.current === null) return;
+          const delta = e.touches[0].clientY - startYRef.current;
+          if (delta > 0) setDragY(delta);
+        },
+        onTouchEnd: () => {
+          if (dragY > 90) { setDragY(0); onClose(); } else { setDragY(0); }
+          startYRef.current = null;
+        }
+      },
+        h('div', { className: 'sheet-handle' }),
+        h('div', {
+          style: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '14px' }
+        },
+          h('h2', { style: { margin: 0, fontSize: '1.1rem', fontWeight: 700, letterSpacing: '-0.02em' } }, title),
+          h('button', {
+            type: 'button',
+            onClick: onClose,
+            'aria-label': 'Fechar janela',
+            style: {
+              width: 38, height: 38, borderRadius: 12, border: '1px solid #EAEAEA',
+              background: '#FFFFFF', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer'
+            }
+          }, h(SvgIcon, { name: 'close', size: 18 }))
+        ),
+        children
+      )
+    );
+  }
+
+  async function callSheetsApi(url, payload) {
+    if (!url || !url.trim()) return { ok: false, error: 'URL não configurada.' };
+    const cleanUrl = url.trim();
+    try {
+      const res = await fetch(cleanUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(payload)
+      });
+      const text = await res.text();
+      try {
+        return JSON.parse(text);
+      } catch (err) {
+        return { ok: false, error: 'Resposta inválida do Apps Script. Verifique a implantação.' };
+      }
+    } catch (netErr) {
+      return { ok: false, error: 'Sem conexão com a Planilha Google no momento.' };
+    }
+  }
+
+  function App() {
+    const configUrl = (window.NUCLEO_CONFIG && window.NUCLEO_CONFIG.SHEETS_URL) ? window.NUCLEO_CONFIG.SHEETS_URL.trim() : '';
+    const initialUrl = configUrl || localStorage.getItem(STORAGE_KEYS.URL) || '';
+
+    useEffect(() => {
+      if (configUrl) {
+        localStorage.setItem(STORAGE_KEYS.URL, configUrl);
+      }
+    }, [configUrl]);
+
+    const [sheetsUrl, setSheetsUrl] = useState(initialUrl);
+    const [urlDraft, setUrlDraft] = useState(initialUrl);
+    const [sheetModalOpen, setSheetModalOpen] = useState(false);
+    const [testingUrl, setTestingUrl] = useState(false);
+    const [urlStatusMsg, setUrlStatusMsg] = useState('');
+
+    const [currentUser, setCurrentUser] = useState(() => {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEYS.USER);
+        return raw ? JSON.parse(raw) : null;
+      } catch (e) {
+        return null;
+      }
+    });
+
+    // Quick-lock state (Biometric WebAuthn + 4-digit PIN)
     const [quickLock, setQuickLock] = useState(() => {
       try {
-        const saved = JSON.parse(localStorage.getItem(STORAGE_KEYS.QUICK_LOCK) || 'null');
-        return saved && saved.biometricCredId && saved.savedUser ? saved : null;
-      } catch (e) { return null; }
-    });
-    const [bioSupported, setBioSupported] = useState(false);
-    const [bioVerifying, setBioVerifying] = useState(false);
-    const [pendingBiometricUser, setPendingBiometricUser] = useState(null);
-
-    useEffect(() => {
-      if (currentUser && pendingBiometricUser && currentUser.email === pendingBiometricUser.email) {
-        setPendingBiometricUser(null);
-        notify('Deseja ativar a biometria neste APK?');
+        const raw = localStorage.getItem(STORAGE_KEYS.QUICK_LOCK);
+        return raw ? JSON.parse(raw) : null;
+      } catch (e) {
+        return null;
       }
-    }, [currentUser, pendingBiometricUser]);
+    });
+
+    const [bioSupported, setBioSupported] = useState(false);
+    const [isLocked, setIsLocked] = useState(() => {
+      try {
+        const u = localStorage.getItem(STORAGE_KEYS.USER);
+        const ql = JSON.parse(localStorage.getItem(STORAGE_KEYS.QUICK_LOCK) || 'null');
+        return !!(u && ql && ql.enabled && ql.pin);
+      } catch (e) {
+        return false;
+      }
+    });
+
+    const [unlockPinInput, setUnlockPinInput] = useState('');
+    const [bioVerifying, setBioVerifying] = useState(false);
+    const autoBioTriggeredRef = useRef(false);
+
+    // PIN Setup sheet state
+    const [pinSetupOpen, setPinSetupOpen] = useState(false);
+    const [pinSetupStep, setPinSetupStep] = useState(1); // 1: create PIN, 2: confirm PIN, 3: biometric link
+    const [pinFirstDraft, setPinFirstDraft] = useState('');
+    const [pinConfirmDraft, setPinConfirmDraft] = useState('');
 
     useEffect(() => {
-      if (isApkTwa) checkBiometricSupport().then(setBioSupported);
-    }, [isApkTwa]);
+      checkBiometricSupport().then((ok) => setBioSupported(ok));
+    }, []);
 
     useEffect(() => {
-      if (isApkTwa && quickLock && quickLock.biometricCredId && quickLock.savedUser) {
+      if (quickLock) {
         localStorage.setItem(STORAGE_KEYS.QUICK_LOCK, JSON.stringify(quickLock));
       } else {
         localStorage.removeItem(STORAGE_KEYS.QUICK_LOCK);
       }
-    }, [quickLock, isApkTwa]);
+    }, [quickLock]);
 
-    const [authView, setAuthView] = useState(() =>
-      isApkTwa && quickLock && quickLock.savedUser && quickLock.biometricCredId ? 'remembered' : 'login'
-    );
+    const [authView, setAuthView] = useState(() => quickLock && quickLock.enabled && quickLock.savedUser && quickLock.biometricCredId ? 'remembered' : 'login');
     const [authName, setAuthName] = useState('');
     const [authEmail, setAuthEmail] = useState('');
     const [authPass, setAuthPass] = useState('');
@@ -187,79 +667,116 @@
       }
     }, [currentUser]);
 
-    // Biometrics are a local convenience for the Android APK, not server-side authentication.
-    async function registerApkBiometric(userObj) {
-      if (!isApkTwa || !bioSupported || !userObj || bioVerifying) return;
+    // Auto-trigger biometric sensor once when lock screen opens if biometric credential is registered
+    useEffect(() => {
+      if (isLocked && quickLock && quickLock.biometricCredId && bioSupported && !autoBioTriggeredRef.current) {
+        autoBioTriggeredRef.current = true;
+        handleBiometricUnlock();
+      }
+      if (!isLocked) {
+        autoBioTriggeredRef.current = false;
+      }
+    }, [isLocked, quickLock, bioSupported]);
+
+    // Evaluate 4-digit PIN entry automatically on lock screen
+    useEffect(() => {
+      if (!isLocked || !quickLock || !quickLock.pin) return;
+      if (unlockPinInput.length === 4) {
+        if (unlockPinInput === quickLock.pin) {
+          setUnlockPinInput('');
+          setIsLocked(false);
+          if (!currentUser && quickLock.savedUser) {
+            setCurrentUser(quickLock.savedUser);
+            pullFromCloud(quickLock.savedUser);
+          }
+          notify('Desbloqueado');
+        } else {
+          if (prefs.haptics && navigator.vibrate) {
+            try { navigator.vibrate([40, 40, 40]); } catch (e) {}
+          }
+          notify('PIN incorreto');
+          setTimeout(() => setUnlockPinInput(''), 220);
+        }
+      }
+    }, [unlockPinInput, isLocked, quickLock]);
+
+    // Evaluate PIN setup steps automatically
+    useEffect(() => {
+      if (!pinSetupOpen) return;
+      if (pinSetupStep === 1 && pinFirstDraft.length === 4) {
+        setTimeout(() => setPinSetupStep(2), 180);
+      } else if (pinSetupStep === 2 && pinConfirmDraft.length === 4) {
+        if (pinConfirmDraft === pinFirstDraft) {
+          const nextLock = {
+            enabled: true,
+            pin: pinFirstDraft,
+            biometricCredId: quickLock ? quickLock.biometricCredId || '' : '',
+            savedUser: currentUser
+          };
+          setQuickLock(nextLock);
+          if (bioSupported) {
+            setPinSetupStep(3);
+          } else {
+            setPinSetupOpen(false);
+            notify('PIN rápido de 4 dígitos ativado');
+          }
+        } else {
+          notify('Os PINs não coincidem. Tente novamente.');
+          setPinConfirmDraft('');
+          setPinFirstDraft('');
+          setPinSetupStep(1);
+        }
+      }
+    }, [pinFirstDraft, pinConfirmDraft, pinSetupStep, pinSetupOpen]);
+
+    async function handleBiometricUnlock() {
+      if (!quickLock || !quickLock.biometricCredId || bioVerifying) return;
       setBioVerifying(true);
       try {
-        const challenge = new Uint8Array(32);
-        window.crypto.getRandomValues(challenge);
-        const credential = await navigator.credentials.create({
-          publicKey: {
-            challenge,
-            rp: { name: 'Núcleo', id: window.location.hostname },
-            user: {
-              id: new TextEncoder().encode(userObj.email || 'nucleo-user'),
-              name: userObj.email || 'usuario@nucleo.app',
-              displayName: userObj.name || 'Usuário Núcleo'
-            },
-            pubKeyCredParams: [{ type: 'public-key', alg: -7 }, { type: 'public-key', alg: -257 }],
-            authenticatorSelection: {
-              authenticatorAttachment: 'platform',
-              userVerification: 'required',
-              residentKey: 'preferred'
-            },
-            timeout: 60000,
-            attestation: 'none'
+        const verified = await verifyPlatformBiometric(quickLock.biometricCredId);
+        if (verified) {
+          setUnlockPinInput('');
+          setIsLocked(false);
+          if (!currentUser && quickLock.savedUser) {
+            setCurrentUser(quickLock.savedUser);
+            pullFromCloud(quickLock.savedUser);
           }
-        });
-        if (!credential || !credential.rawId) throw new Error('Credencial biométrica não retornada.');
-        setQuickLock({ biometricCredId: btoa(String.fromCharCode(...new Uint8Array(credential.rawId))).replace(/\\+/g, '-').replace(/\\//g, '_').replace(/=+$/, ''), savedUser: userObj });
-        setPendingBiometricUser(null);
-        notify('Biometria ativada neste APK');
+          notify('Desbloqueado com impressão digital');
+        }
       } catch (err) {
-        notify('Não foi possível ativar a biometria neste aparelho.');
+        notify('Use seu PIN de 4 dígitos para entrar');
       } finally {
         setBioVerifying(false);
       }
     }
 
-    async function handleBiometricUnlock() {
-      if (!isApkTwa || !quickLock || !quickLock.biometricCredId || !quickLock.savedUser || bioVerifying) return;
+    async function handleEnableBiometricInSetup() {
+      if (!currentUser) return;
       setBioVerifying(true);
       try {
-        const assertion = await navigator.credentials.get({
-          publicKey: {
-            challenge: window.crypto.getRandomValues(new Uint8Array(32)),
-            rpId: window.location.hostname,
-            allowCredentials: [{
-              id: (() => {
-                const value = quickLock.biometricCredId;
-                const base64 = value.replace(/-/g, '+').replace(/_/g, '/');
-                const raw = atob(base64 + '='.repeat((4 - (base64.length % 4)) % 4));
-                return Uint8Array.from(raw, ch => ch.charCodeAt(0)).buffer;
-              })(),
-              type: 'public-key',
-              transports: ['internal']
-            }],
-            userVerification: 'required',
-            timeout: 60000
-          }
-        });
-        if (!assertion) {
-          notify('Não foi possível confirmar a biometria. Entre com sua senha.');
-          return;
-        }
-        const savedUser = quickLock.savedUser;
-        setCurrentUser(savedUser);
-        await pullFromCloud(savedUser);
-        notify('Entrada confirmada');
+        const credId = await registerPlatformBiometric(currentUser);
+        setQuickLock((prev) => ({
+          ...(prev || { enabled: true, pin: pinFirstDraft, savedUser: currentUser }),
+          biometricCredId: credId,
+          savedUser: currentUser
+        }));
+        setPinSetupOpen(false);
+        notify('Impressão digital e PIN ativados');
       } catch (err) {
-        notify('Biometria indisponível. Entre com sua senha.');
+        setPinSetupOpen(false);
+        notify('Este app usará o PIN de 4 dígitos para desbloqueio');
       } finally {
         setBioVerifying(false);
       }
     }
+
+    function openPinSetupFlow() {
+      setPinFirstDraft('');
+      setPinConfirmDraft('');
+      setPinSetupStep(1);
+      setPinSetupOpen(true);
+    }
+
     async function syncToCloud(nextTasks, nextHabits, nextUser) {
       const targetUser = nextUser || currentUser;
       if (!sheetsUrl || !targetUser || targetUser.isDemo) return;
@@ -343,11 +860,8 @@
             };
             localUsers[email] = { password: authPass, profile: u };
             localStorage.setItem(STORAGE_KEYS.USERS_CACHE, JSON.stringify(localUsers));
-            if (isApkTwa && bioSupported && (!quickLock || !quickLock.biometricCredId)) {
-              setPendingBiometricUser(u);
-            }
             setCurrentUser(u);
-            if (isApkTwa && bioSupported && quickLock && quickLock.biometricCredId && quickLock.savedUser && quickLock.savedUser.email === u.email) {
+            if (quickLock && quickLock.savedUser && quickLock.savedUser.email === u.email) {
               setQuickLock({ ...quickLock, savedUser: u });
             }
             await pullFromCloud(u);
@@ -639,22 +1153,87 @@
     const bestStreak = useMemo(() => habits.reduce((max, item) => Math.max(max, item.streak || 0), 0), [habits]);
 
     // =========================================================================
+    // QUICK UNLOCK SCREEN (Fingerprint WebAuthn + 4-Digit PIN Keypad)
+    // =========================================================================
+    const lockUser = currentUser || (quickLock && quickLock.savedUser);
+    if (isLocked && quickLock && quickLock.enabled && lockUser && !(quickLock.biometricCredId && bioSupported)) {
+      const hasBio = !!(quickLock.biometricCredId && bioSupported);
+      return h('div', { className: 'app-shell' },
+        toast ? h('div', { className: 'toast-banner', role: 'status' }, h('span', null, toast)) : null,
+        h('div', {
+          style: {
+            flex: 1,
+            padding: 'calc(40px + env(safe-area-inset-top, 0px)) 24px 32px',
+            display: 'flex',
+            flexDirection: 'column',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: '24px'
+          }
+        },
+          h('div', { style: { display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center', gap: '10px' } },
+            h(IconNucleoMark, { size: 46 }),
+            h('div', { style: { marginTop: '4px' } },
+              h('div', { style: { fontSize: '1.15rem', fontWeight: 700, letterSpacing: '-0.02em' } }, lockUser.name),
+              h('div', { style: { fontSize: '0.82rem', color: '#737373', marginTop: '2px' } },
+                hasBio ? 'Toque no sensor digital ou digite seu PIN' : 'Digite seu PIN de 4 dígitos para entrar'
+              )
+            )
+          ),
+
+          h('div', { style: { width: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '16px' } },
+            h(PinKeypad, {
+              value: unlockPinInput,
+              onChange: (val) => {
+                if (prefs.haptics && navigator.vibrate) {
+                  try { navigator.vibrate(10); } catch (e) {}
+                }
+                setUnlockPinInput(val);
+              },
+              showBiometricBtn: hasBio,
+              onBiometricTap: handleBiometricUnlock,
+              disabled: bioVerifying
+            }),
+            hasBio
+              ? h('button', {
+                  type: 'button',
+                  className: 'btn-secondary',
+                  style: { minHeight: 42, padding: '0 16px', fontSize: '0.82rem' },
+                  disabled: bioVerifying,
+                  onClick: handleBiometricUnlock
+                }, h(SvgIcon, { name: 'fingerprint', size: 18 }), bioVerifying ? 'Aguardando sensor...' : 'Usar impressão digital')
+              : null
+          ),
+
+          h('button', {
+            type: 'button',
+            onClick: () => {
+              setUnlockPinInput('');
+              setIsLocked(false);
+              setAuthView('login');
+              setCurrentUser(null);
+            },
+            style: {
+              border: 'none',
+              background: 'none',
+              padding: '8px',
+              fontSize: '0.83rem',
+              fontWeight: 600,
+              color: '#525252',
+              textDecoration: 'underline',
+              cursor: 'pointer'
+            }
+          }, 'Entrar com e-mail e senha')
+        )
+      );
+    }
+
+    // =========================================================================
     // LOGIN / REGISTER / RECOVER SCREEN (Clean native layout)
     // =========================================================================
     if (!currentUser) {
-      const remembered = !!(isApkTwa && quickLock && quickLock.savedUser && quickLock.biometricCredId && bioSupported && authView === 'remembered');
-      const openPasswordLogin = () => {
-        setAuthView('login');
-        setAuthEmail(quickLock && quickLock.savedUser ? (quickLock.savedUser.email || '') : authEmail);
-        setAuthPass('');
-        setShowPass(false);
-      };
-      const switchAccount = () => {
-        setAuthView('login');
-        setAuthEmail('');
-        setAuthPass('');
-        setShowPass(false);
-      };
+      const hasSavedQuickUnlock = !!(quickLock && quickLock.enabled && quickLock.pin && quickLock.savedUser);
+      const remembered = !!(hasSavedQuickUnlock && quickLock.biometricCredId && bioSupported && authView === 'remembered');
       const authBack = () => {
         setAuthView('login');
         setAuthPass('');
@@ -686,7 +1265,7 @@
             authBrand
           ),
           h('main', { className: 'auth-main' },
-            (authView === 'login' || (authView === 'remembered' && !remembered)) && h('form', { className: 'auth-form', onSubmit: handleLogin },
+            authView === 'login' && h('form', { className: 'auth-form', onSubmit: handleLogin },
               h('div', { className: 'auth-heading' },
                 h('h1', null, 'Entrar'),
                 h('p', null, 'Organize sua rotina com calma.')
@@ -700,15 +1279,19 @@
               ), h('button', { type: 'button', className: 'auth-link', onClick: () => { setAuthView('recover'); setRecoverStep(1); } }, 'Esqueceu a senha?')),
               h('button', { type: 'submit', className: 'auth-primary', disabled: authLoading }, authLoading ? 'Entrando...' : 'Entrar'),
             ),
-            authView === 'remembered' && remembered && h('div', { className: 'auth-form auth-remembered' },
+            authView === 'remembered' && h('form', { className: 'auth-form', onSubmit: handleLogin },
               h('div', { className: 'auth-heading' },
                 h('h1', null, 'Olá novamente'),
                 h('p', null, 'Continue de onde você parou.')
               ),
-              field('E-mail', h('input', { className: 'auth-input auth-input-saved', type: 'email', value: quickLock.savedUser.email || '', readOnly: true, autoComplete: 'username' })),
-              h('button', { type: 'button', className: 'auth-primary', disabled: bioVerifying, onClick: handleBiometricUnlock }, bioVerifying ? 'Aguardando autenticação…' : 'Entrar'),
-              h('button', { type: 'button', className: 'auth-text-action', onClick: openPasswordLogin }, 'Entrar com senha'),
-              h('button', { type: 'button', className: 'auth-text-action', onClick: switchAccount }, 'Trocar de conta')
+              field('E-mail', h('input', { className: 'auth-input auth-input-saved', type: 'email', value: quickLock.savedUser.email || '', readOnly: true, autoComplete: 'username' }),
+                h('button', { type: 'button', className: 'auth-link', onClick: authBack }, 'Trocar de conta')),
+              field('Acesso biométrico', h('div', { className: 'auth-bio-field', 'aria-live': 'polite' },
+                h(SvgIcon, { name: 'fingerprint', size: 22, color: '#666666' }),
+                h('span', null, bioVerifying ? 'Aguardando autenticação…' : 'Use sua impressão digital no botão abaixo')
+              ), h('button', { type: 'button', className: 'auth-link', onClick: () => { setAuthEmail(quickLock.savedUser.email || ''); setAuthView('recover'); setRecoverStep(1); } }, 'Esqueceu a senha?')),
+              h('button', { type: 'button', className: 'auth-primary', disabled: bioVerifying, onClick: handleBiometricUnlock }, bioVerifying ? 'Aguardando autenticação…' : 'Entrar com biometria'),
+              h('button', { type: 'button', className: 'auth-secondary auth-text-action', onClick: authBack }, 'Entrar com outra conta')
             ),
             authView === 'register' && h('form', { className: 'auth-form', onSubmit: handleRegister },
               h('div', { className: 'auth-heading' },
@@ -747,6 +1330,7 @@
     }
 
     const tabTitles = { tasks: 'Tarefas', habits: 'Hábitos', profile: 'Meu Perfil', settings: 'Ajustes' };
+    const quickLockActive = !!(quickLock && quickLock.enabled && quickLock.pin);
 
     return h('div', { className: 'app-shell' },
       toast ? h('div', { className: 'toast-banner', role: 'status' }, h('span', null, toast)) : null,
@@ -762,6 +1346,17 @@
           )
         ),
         h('div', { style: { display: 'flex', alignItems: 'center', gap: '8px' } },
+          quickLockActive
+            ? h('button', {
+                type: 'button',
+                onClick: () => { setUnlockPinInput(''); setIsLocked(true); },
+                'aria-label': 'Bloquear aplicativo',
+                style: {
+                  width: 40, height: 40, borderRadius: 12, border: '1px solid #EAEAEA',
+                  background: '#FFFFFF', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer'
+                }
+              }, h(SvgIcon, { name: 'lock', size: 18 }))
+            : null,
           sheetsUrl && !currentUser.isDemo
             ? h('button', {
                 type: 'button',
@@ -1036,6 +1631,67 @@
         ],
 
         activeTab === 'settings' && [
+          // --- Security & Biometric / 4-Digit PIN Card ---
+          h('div', { key: 'set-security', className: 'settings-section', style: { display: 'flex', flexDirection: 'column', gap: '12px' } },
+            h('div', { style: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px' } },
+              h('div', { style: { display: 'flex', alignItems: 'center', gap: '10px' } },
+                h('div', {
+                  style: {
+                    width: 38, height: 38, borderRadius: 12, background: '#0B0B0B', color: '#FFFFFF',
+                    display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0
+                  }
+                }, h(SvgIcon, { name: bioSupported ? 'fingerprint' : 'lock', size: 19, color: '#FFFFFF' })),
+                h('div', null,
+                  h('div', { style: { fontSize: '0.92rem', fontWeight: 700 } }, 'Impressão Digital & PIN'),
+                  h('div', { style: { fontSize: '0.76rem', color: '#525252', marginTop: '2px' } },
+                    quickLockActive
+                      ? (quickLock.biometricCredId && bioSupported ? 'Impressão digital e PIN ativos' : 'PIN rápido de 4 dígitos ativo')
+                      : 'Desbloqueio rápido desativado'
+                  )
+                )
+              )
+            ),
+
+            !quickLockActive
+              ? h('button', {
+                  type: 'button',
+                  className: 'btn-primary',
+                  style: { minHeight: 44 },
+                  onClick: openPinSetupFlow
+                }, 'Ativar desbloqueio rápido')
+              : h('div', { style: { display: 'flex', flexDirection: 'column', gap: '8px' } },
+                  h('div', { style: { display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px' } },
+                    h('button', {
+                      type: 'button',
+                      className: 'btn-secondary',
+                      onClick: openPinSetupFlow
+                    }, 'Alterar PIN'),
+                    h('button', {
+                      type: 'button',
+                      className: 'btn-secondary',
+                      onClick: () => { setUnlockPinInput(''); setIsLocked(true); }
+                    }, 'Bloquear agora')
+                  ),
+                  bioSupported && !quickLock.biometricCredId
+                    ? h('button', {
+                        type: 'button',
+                        className: 'btn-secondary',
+                        style: { width: '100%' },
+                        disabled: bioVerifying,
+                        onClick: handleEnableBiometricInSetup
+                      }, h(SvgIcon, { name: 'fingerprint', size: 17 }), 'Vincular impressão digital')
+                    : null,
+                  h('button', {
+                    type: 'button',
+                    onClick: () => { setQuickLock(null); setIsLocked(false); notify('Desbloqueio rápido desativado'); },
+                    style: {
+                      border: 'none', background: 'none', padding: '6px', fontSize: '0.78rem',
+                      fontWeight: 600, color: '#737373', textDecoration: 'underline', cursor: 'pointer'
+                    }
+                  }, 'Desativar proteção por PIN / Biometria')
+                )
+          ),
+
           h('div', { key: 'set-db', className: 'settings-section' },
             h('div', { style: { fontSize: '0.92rem', fontWeight: 700, marginBottom: '4px' } }, 'Sincronização em Nuvem'),
             h('p', { style: { margin: '0 0 12px', fontSize: '0.8rem', color: '#525252' } },
@@ -1108,15 +1764,7 @@
             key: 'set-logout',
             type: 'button',
             className: 'settings-logout',
-            onClick: () => {
-              const canRemember = isApkTwa && quickLock && quickLock.savedUser && quickLock.biometricCredId;
-              setAuthEmail('');
-              setAuthPass('');
-              setAuthView(canRemember ? 'remembered' : 'login');
-              setCurrentUser(null);
-              setActiveTab('tasks');
-              notify('Sessão encerrada');
-            }
+            onClick: () => { setAuthView(quickLock && quickLock.enabled && quickLock.savedUser && quickLock.biometricCredId ? 'remembered' : 'login'); setCurrentUser(null); setIsLocked(false); setActiveTab('tasks'); notify('Sessão encerrada'); }
           }, h(SvgIcon, { name: 'logout', size: 18 }), 'Sair da conta')
         ]
       ),
@@ -1148,6 +1796,65 @@
             h('span', null, tab.label)
           );
         })
+      ),
+
+      // PIN & Biometric Setup Sheet
+      h(BottomSheet, {
+        open: pinSetupOpen,
+        onClose: () => setPinSetupOpen(false),
+        title: pinSetupStep === 1 ? 'Criar PIN de 4 dígitos' : pinSetupStep === 2 ? 'Confirmar PIN' : 'Vincular Impressão Digital'
+      },
+        pinSetupStep === 1 && h('div', { style: { display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '16px', paddingBottom: '8px' } },
+          h('p', { style: { margin: 0, fontSize: '0.84rem', color: '#525252', textAlign: 'center' } },
+            'Escolha um código numérico de 4 dígitos para desbloquear o Núcleo rapidamente.'
+          ),
+          h(PinKeypad, {
+            value: pinFirstDraft,
+            onChange: (val) => {
+              if (prefs.haptics && navigator.vibrate) { try { navigator.vibrate(10); } catch (e) {} }
+              setPinFirstDraft(val);
+            },
+            showBiometricBtn: false
+          })
+        ),
+
+        pinSetupStep === 2 && h('div', { style: { display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '16px', paddingBottom: '8px' } },
+          h('p', { style: { margin: 0, fontSize: '0.84rem', color: '#525252', textAlign: 'center' } },
+            'Digite novamente os mesmos 4 dígitos para confirmar.'
+          ),
+          h(PinKeypad, {
+            value: pinConfirmDraft,
+            onChange: (val) => {
+              if (prefs.haptics && navigator.vibrate) { try { navigator.vibrate(10); } catch (e) {} }
+              setPinConfirmDraft(val);
+            },
+            showBiometricBtn: false
+          })
+        ),
+
+        pinSetupStep === 3 && h('div', { style: { display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '16px', textAlign: 'center' } },
+          h('div', {
+            style: {
+              width: 56, height: 56, borderRadius: 18, background: '#0B0B0B', color: '#FFFFFF',
+              display: 'flex', alignItems: 'center', justifyContent: 'center'
+            }
+          }, h(SvgIcon, { name: 'fingerprint', size: 28, color: '#FFFFFF' })),
+          h('p', { style: { margin: 0, fontSize: '0.86rem', color: '#525252', lineHeight: 1.45 } },
+            'Seu PIN foi salvo. Deseja ativar também a impressão digital do aparelho para entrar com um toque?'
+          ),
+          h('button', {
+            type: 'button',
+            className: 'btn-primary',
+            disabled: bioVerifying,
+            onClick: handleEnableBiometricInSetup
+          }, bioVerifying ? 'Aguardando digital...' : 'Ativar impressão digital'),
+          h('button', {
+            type: 'button',
+            className: 'btn-secondary',
+            style: { width: '100%' },
+            onClick: () => { setPinSetupOpen(false); notify('PIN rápido de 4 dígitos ativado'); }
+          }, 'Usar apenas o PIN')
+        )
       ),
 
       h(BottomSheet, {

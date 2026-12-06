@@ -1,6 +1,4 @@
-// Configuração opcional do Núcleo PWA
-// Se quiser deixar o link da sua Planilha Google fixo no aplicativo para todos os dispositivos,
-// cole a URL terminada em /exec dentro das aspas abaixo:
+// Configuração do Núcleo PWA
 window.NUCLEO_CONFIG = {
-  SHEETS_URL: ""
+  SHEETS_URL: "https://script.google.com/macros/s/AKfycbw7vGUQ8lxZ2Uv1ORHLEuRVv505e-eTL_EqlXzOEwCEYvUzdeevHZDV5XuK7LgJVMk4aQ/exec"
 };

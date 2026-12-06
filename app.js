@@ -1308,22 +1308,12 @@
               )),
               h('button', { type: 'submit', className: 'auth-primary', disabled: authLoading }, authLoading ? 'Criando conta...' : 'Criar conta')
             ),
-            authView === 'recover' && h('form', { className: 'auth-form', onSubmit: handleRecoverSubmit },
-              h('div', { className: 'auth-progress', 'aria-label': 'Etapa ' + recoverStep + ' de 3' },
-                h('span', { className: 'auth-progress-segment' + (recoverStep >= 1 ? ' active' : '') }),
-                h('span', { className: 'auth-progress-label' }, recoverStep + ' de 3'),
-                h('span', { className: 'auth-progress-segment' + (recoverStep >= 2 ? ' active' : '') }),
-                h('span', { className: 'auth-progress-segment' + (recoverStep >= 3 ? ' active' : '') })
-              ),
+            authView === 'recover' && h('div', { className: 'auth-form' },
               h('div', { className: 'auth-heading' },
-                h('h1', null, 'Recuperar senha'),
-                h('p', null, 'A recuperação por e-mail ainda não está configurada. Para proteger sua conta, não é possível redefinir a senha por esta tela.')
+                h('h1', null, 'Recuperação indisponível'),
+                h('p', null, 'A recuperação por e-mail ainda não está configurada. Para proteger sua conta, não é possível redefinir a senha por esta tela. Entre com outra conta ou contate o suporte.')
               ),
-              recoverStep === 1 && field('E-mail', h('input', inputProps('email', 'seu@email.com', authEmail, setAuthEmail, 'email', { inputMode: 'email', required: true }))),
-              recoverStep === 2 && field('Código de verificação', h('input', inputProps('text', '000000', recoverCodeInput, setRecoverCodeInput, 'one-time-code', { inputMode: 'numeric', maxLength: 6, required: true }))),
-              recoverStep === 3 && field('Nova senha', h('input', inputProps('password', 'Mínimo de 4 caracteres', recoverNewPass, setRecoverNewPass, 'new-password', { required: true }))),
-              h('button', { type: 'submit', className: 'auth-primary', disabled: authLoading }, authLoading ? 'Aguarde...' : recoverStep === 1 ? 'Enviar código' : recoverStep === 2 ? 'Validar código' : 'Salvar nova senha'),
-              h('button', { type: 'button', className: 'auth-text-action', onClick: authBack }, 'Voltar para o login')
+              h('button', { type: 'button', className: 'auth-primary', onClick: authBack }, 'Voltar para o login')
             )
           ),
           authView === 'login' && h('footer', { className: 'auth-footer' },

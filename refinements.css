@@ -1,3 +1,23 @@
+
+/* Design foundation — shared visual tokens and common controls */
+:root {
+  --color-bg: #FFFFFF;
+  --color-ink: #0B0B0B;
+  --color-text-secondary: #525252;
+  --color-text-muted: #737373;
+  --color-border: #EAEAEA;
+  --color-surface-soft: #F7F7F7;
+  --radius-control: 12px;
+  --radius-card: 16px;
+  --radius-sheet: 24px;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+}
+
 /* Núcleo — refinamento visual responsivo e acessível */
 :root {
   color-scheme: light;
@@ -241,4 +261,31 @@ textarea.input-field { min-height: 88px; resize: vertical; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; transition-duration: .01ms !important; }
+}
+
+
+/* Shared control baseline: keep repeated controls visually consistent. */
+.btn-primary,
+.btn-secondary,
+.input-field {
+  font-family: inherit;
+  line-height: 1.35;
+}
+.btn-primary,
+.btn-secondary {
+  min-height: var(--control-height, 48px);
+  border-radius: var(--radius-control);
+}
+.input-field {
+  border-color: var(--color-border);
+  border-radius: var(--radius-control);
+  color: var(--color-ink);
+}
+.card-outline {
+  border-color: var(--color-border);
+  border-radius: var(--radius-card);
+}
+.sheet-panel {
+  border-top-left-radius: var(--radius-sheet);
+  border-top-right-radius: var(--radius-sheet);
 }

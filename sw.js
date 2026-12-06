@@ -1,4 +1,4 @@
-const CACHE_NAME = 'nucleo-pwa-v1.0.0';
+const CACHE_NAME = 'nucleo-pwa-v2.0.0';
 const CORE_ASSETS = [
   './',
   './index.html',
@@ -33,24 +33,20 @@ self.addEventListener('fetch', (event) => {
   const req = event.request;
   if (req.method !== 'GET') return;
 
-  // Never cache Google Apps Script API calls
   if (req.url.includes('script.google.com') || req.url.includes('script.googleusercontent.com')) {
     return;
   }
 
+  // Network-First: always fetches latest config.js and app.js when online, uses cache only when offline
   event.respondWith(
-    caches.match(req).then((cached) => {
-      const networkFetch = fetch(req)
-        .then((res) => {
-          if (res && res.status === 200) {
-            const copy = res.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put(req, copy));
-          }
-          return res;
-        })
-        .catch(() => cached);
-
-      return cached || networkFetch;
-    })
+    fetch(req)
+      .then((res) => {
+        if (res && res.status === 200) {
+          const copy = res.clone();
+          caches.open(CACHE_NAME).then((cache) => cache.put(req, copy));
+        }
+        return res;
+      })
+      .catch(() => caches.match(req))
   );
 });

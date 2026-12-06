@@ -95,7 +95,6 @@
     }
   ];
 
-  // --- Custom Geometric SVG Icons (1.75px stroke, bespoke) ---
   function IconNucleoMark(props) {
     const size = props.size || 28;
     const inverted = !!props.inverted;
@@ -210,7 +209,6 @@
     }
   }
 
-  // --- Bottom Sheet Component with touch swipe-to-dismiss ---
   function BottomSheet(props) {
     const { open, onClose, title, children } = props;
     const startYRef = useRef(null);
@@ -224,39 +222,25 @@
 
     return h('div', {
       className: 'sheet-backdrop',
-      onClick: (e) => {
-        if (e.target === e.currentTarget) onClose();
-      }
+      onClick: (e) => { if (e.target === e.currentTarget) onClose(); }
     },
       h('div', {
         className: 'sheet-panel',
         style: dragY > 0 ? { transform: `translateY(${dragY}px)`, transition: 'none' } : undefined,
-        onTouchStart: (e) => {
-          startYRef.current = e.touches[0].clientY;
-        },
+        onTouchStart: (e) => { startYRef.current = e.touches[0].clientY; },
         onTouchMove: (e) => {
           if (startYRef.current === null) return;
           const delta = e.touches[0].clientY - startYRef.current;
           if (delta > 0) setDragY(delta);
         },
         onTouchEnd: () => {
-          if (dragY > 90) {
-            setDragY(0);
-            onClose();
-          } else {
-            setDragY(0);
-          }
+          if (dragY > 90) { setDragY(0); onClose(); } else { setDragY(0); }
           startYRef.current = null;
         }
       },
         h('div', { className: 'sheet-handle' }),
         h('div', {
-          style: {
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            marginBottom: '14px'
-          }
+          style: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '14px' }
         },
           h('h2', { style: { margin: 0, fontSize: '1.1rem', fontWeight: 700, letterSpacing: '-0.02em' } }, title),
           h('button', {
@@ -264,15 +248,8 @@
             onClick: onClose,
             'aria-label': 'Fechar janela',
             style: {
-              width: 38,
-              height: 38,
-              borderRadius: 12,
-              border: '1px solid #EAEAEA',
-              background: '#FFFFFF',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              cursor: 'pointer'
+              width: 38, height: 38, borderRadius: 12, border: '1px solid #EAEAEA',
+              background: '#FFFFFF', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer'
             }
           }, h(SvgIcon, { name: 'close', size: 18 }))
         ),
@@ -281,25 +258,36 @@
     );
   }
 
-  // --- Google Sheets API Client ---
   async function callSheetsApi(url, payload) {
-    if (!url || !url.trim()) return { ok: false, error: 'URL não configurada' };
+    if (!url || !url.trim()) return { ok: false, error: 'URL não configurada.' };
     const cleanUrl = url.trim();
-    const res = await fetch(cleanUrl, {
-      method: 'POST',
-      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-      body: JSON.stringify(payload)
-    });
-    const text = await res.text();
     try {
-      return JSON.parse(text);
-    } catch (err) {
-      return { ok: false, error: 'Resposta inválida do Apps Script.' };
+      const res = await fetch(cleanUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(payload)
+      });
+      const text = await res.text();
+      try {
+        return JSON.parse(text);
+      } catch (err) {
+        return { ok: false, error: 'Resposta inválida do Apps Script. Verifique a implantação.' };
+      }
+    } catch (netErr) {
+      return { ok: false, error: 'Sem conexão com a Planilha Google no momento.' };
     }
   }
 
   function App() {
-    const initialUrl = (window.NUCLEO_CONFIG && window.NUCLEO_CONFIG.SHEETS_URL) || localStorage.getItem(STORAGE_KEYS.URL) || '';
+    const configUrl = (window.NUCLEO_CONFIG && window.NUCLEO_CONFIG.SHEETS_URL) ? window.NUCLEO_CONFIG.SHEETS_URL.trim() : '';
+    const initialUrl = configUrl || localStorage.getItem(STORAGE_KEYS.URL) || '';
+
+    useEffect(() => {
+      if (configUrl) {
+        localStorage.setItem(STORAGE_KEYS.URL, configUrl);
+      }
+    }, [configUrl]);
+
     const [sheetsUrl, setSheetsUrl] = useState(initialUrl);
     const [urlDraft, setUrlDraft] = useState(initialUrl);
     const [sheetModalOpen, setSheetModalOpen] = useState(false);
@@ -315,7 +303,6 @@
       }
     });
 
-    // Auth view state: 'login' | 'register' | 'recover'
     const [authView, setAuthView] = useState('login');
     const [authName, setAuthName] = useState('');
     const [authEmail, setAuthEmail] = useState('');
@@ -323,13 +310,11 @@
     const [showPass, setShowPass] = useState(false);
     const [authLoading, setAuthLoading] = useState(false);
 
-    // Recover password 3-step state
     const [recoverStep, setRecoverStep] = useState(1);
     const [recoverCodeSent, setRecoverCodeSent] = useState('');
     const [recoverCodeInput, setRecoverCodeInput] = useState('');
     const [recoverNewPass, setRecoverNewPass] = useState('');
 
-    // Core data
     const [tasks, setTasks] = useState(() => {
       try {
         const raw = localStorage.getItem(STORAGE_KEYS.TASKS);
@@ -358,12 +343,11 @@
     });
 
     const [activeTab, setActiveTab] = useState('tasks');
-    const [taskFilter, setTaskFilter] = useState('all'); // 'all' | 'pending' | 'done'
+    const [taskFilter, setTaskFilter] = useState('all');
     const [selectedDayISO, setSelectedDayISO] = useState(getTodayISO());
     const [syncing, setSyncing] = useState(false);
     const [toast, setToast] = useState('');
 
-    // Bottom sheets for Task & Habit creation/editing
     const [taskSheetOpen, setTaskSheetOpen] = useState(false);
     const [editingTask, setEditingTask] = useState(null);
     const [tTitle, setTTitle] = useState('');
@@ -376,10 +360,8 @@
     const [hTitle, setHTitle] = useState('');
     const [hTarget, setHTarget] = useState('Diário');
 
-    // Unified Meu Perfil inline editing state (no secondary edit modals!)
-    const [editingField, setEditingField] = useState(null); // 'name' | 'bio' | 'goal' | null
+    const [editingField, setEditingField] = useState(null);
     const [inlineDraft, setInlineDraft] = useState('');
-
     const fileInputRef = useRef(null);
 
     function notify(msg) {
@@ -391,7 +373,7 @@
 
     useEffect(() => {
       if (!toast) return;
-      const t = setTimeout(() => setToast(''), 3000);
+      const t = setTimeout(() => setToast(''), 3400);
       return () => clearTimeout(t);
     }, [toast]);
 
@@ -416,7 +398,6 @@
       }
     }, [currentUser]);
 
-    // Background sync helper
     async function syncToCloud(nextTasks, nextHabits, nextUser) {
       const targetUser = nextUser || currentUser;
       if (!sheetsUrl || !targetUser || targetUser.isDemo) return;
@@ -431,8 +412,6 @@
           tasks: nextTasks || tasks,
           habits: nextHabits || habits
         });
-      } catch (e) {
-        // Offline safe: keeps local data intact
       } finally {
         setSyncing(false);
       }
@@ -450,7 +429,6 @@
           if (Array.isArray(res.tasks) && res.tasks.length > 0) setTasks(res.tasks);
           if (Array.isArray(res.habits) && res.habits.length > 0) setHabits(res.habits);
         }
-      } catch (e) {
       } finally {
         setSyncing(false);
       }
@@ -458,7 +436,7 @@
 
     async function handleTestAndSaveUrl() {
       const clean = urlDraft.trim();
-      if (!clean.startsWith('https://script.google.com/')) {
+      if (!clean.toLowerCase().startsWith('https://script.google.com/')) {
         setUrlStatusMsg('Cole uma URL válida iniciada com https://script.google.com/');
         return;
       }
@@ -474,14 +452,12 @@
         } else {
           setUrlStatusMsg(res.error || 'Não foi possível validar o script. Verifique as permissões.');
         }
-      } catch (err) {
-        setUrlStatusMsg('Falha de rede ao acessar o Apps Script.');
       } finally {
         setTestingUrl(false);
       }
     }
 
-    // --- Auth Handlers ---
+    // --- Auth Handlers with automatic local-to-cloud migration ---
     async function handleLogin(e) {
       e.preventDefault();
       const email = authEmail.trim().toLowerCase();
@@ -491,6 +467,9 @@
       }
       setAuthLoading(true);
       try {
+        const localUsers = JSON.parse(localStorage.getItem(STORAGE_KEYS.USERS_CACHE) || '{}');
+        const localMatch = localUsers[email] && localUsers[email].password === authPass ? localUsers[email].profile : null;
+
         if (sheetsUrl) {
           const res = await callSheetsApi(sheetsUrl, { action: 'login', email, password: authPass });
           if (res && res.ok && res.user) {
@@ -501,20 +480,35 @@
               goal: res.user.goal || 'Concluir 100% dos hábitos essenciais',
               isDemo: false
             };
+            localUsers[email] = { password: authPass, profile: u };
+            localStorage.setItem(STORAGE_KEYS.USERS_CACHE, JSON.stringify(localUsers));
             setCurrentUser(u);
             await pullFromCloud(u);
             notify(`Bem-vindo, ${u.name}`);
             return;
-          } else if (res && res.error) {
-            notify(res.error);
+          }
+
+          // If user was created locally before cloud sync, auto-migrate to Google Sheets now
+          if (localMatch) {
+            await callSheetsApi(sheetsUrl, {
+              action: 'register',
+              name: localMatch.name,
+              email,
+              password: authPass
+            });
+            setCurrentUser(localMatch);
+            await syncToCloud(tasks, habits, localMatch);
+            notify(`Bem-vindo, ${localMatch.name} (sincronizado)`);
             return;
           }
+
+          notify((res && res.error) || 'E-mail ou senha não encontrados');
+          return;
         }
-        // Local fallback account check
-        const localUsers = JSON.parse(localStorage.getItem(STORAGE_KEYS.USERS_CACHE) || '{}');
-        if (localUsers[email] && localUsers[email].password === authPass) {
-          setCurrentUser(localUsers[email].profile);
-          notify(`Bem-vindo, ${localUsers[email].profile.name}`);
+
+        if (localMatch) {
+          setCurrentUser(localMatch);
+          notify(`Bem-vindo, ${localMatch.name}`);
         } else {
           notify('E-mail ou senha não encontrados');
         }
@@ -547,8 +541,8 @@
             email,
             password: authPass
           });
-          if (res && !res.ok && res.error) {
-            notify(res.error);
+          if (!res || !res.ok) {
+            notify((res && res.error) || 'Não foi possível gravar o cadastro na planilha.');
             return;
           }
         }
@@ -557,7 +551,7 @@
         localStorage.setItem(STORAGE_KEYS.USERS_CACHE, JSON.stringify(localUsers));
         setCurrentUser(profile);
         await syncToCloud(tasks, habits, profile);
-        notify('Conta criada com sucesso');
+        notify('Conta criada e salva na planilha');
       } finally {
         setAuthLoading(false);
       }
@@ -581,10 +575,7 @@
       e.preventDefault();
       const email = authEmail.trim().toLowerCase();
       if (recoverStep === 1) {
-        if (!email) {
-          notify('Informe seu e-mail cadastrado');
-          return;
-        }
+        if (!email) { notify('Informe seu e-mail cadastrado'); return; }
         const code = String(Math.floor(100000 + Math.random() * 900000));
         setRecoverCodeSent(code);
         setRecoverStep(2);
@@ -603,11 +594,7 @@
         setAuthLoading(true);
         try {
           if (sheetsUrl) {
-            await callSheetsApi(sheetsUrl, {
-              action: 'resetPassword',
-              email,
-              newPassword: recoverNewPass
-            });
+            await callSheetsApi(sheetsUrl, { action: 'resetPassword', email, newPassword: recoverNewPass });
           }
           const localUsers = JSON.parse(localStorage.getItem(STORAGE_KEYS.USERS_CACHE) || '{}');
           if (localUsers[email]) {
@@ -625,7 +612,6 @@
       }
     }
 
-    // --- Task Operations ---
     function openNewTaskSheet() {
       setEditingTask(null);
       setTTitle('');
@@ -646,10 +632,7 @@
 
     function saveTaskForm(e) {
       e.preventDefault();
-      if (!tTitle.trim()) {
-        notify('Digite o título da tarefa');
-        return;
-      }
+      if (!tTitle.trim()) { notify('Digite o título da tarefa'); return; }
       let updated;
       if (editingTask) {
         updated = tasks.map((item) =>
@@ -659,7 +642,7 @@
         );
         notify('Tarefa atualizada');
       } else {
-        const newItem = {
+        updated = [{
           id: 't-' + Date.now(),
           title: tTitle.trim(),
           notes: tNotes.trim(),
@@ -667,8 +650,7 @@
           dueDate: getTodayISO(),
           priority: tPriority,
           completed: false
-        };
-        updated = [newItem, ...tasks];
+        }, ...tasks];
         notify('Tarefa adicionada');
       }
       setTasks(updated);
@@ -690,7 +672,6 @@
       syncToCloud(updated, habits);
     }
 
-    // --- Habit Operations ---
     function openNewHabitSheet() {
       setEditingHabit(null);
       setHTitle('');
@@ -707,10 +688,7 @@
 
     function saveHabitForm(e) {
       e.preventDefault();
-      if (!hTitle.trim()) {
-        notify('Digite o nome do hábito');
-        return;
-      }
+      if (!hTitle.trim()) { notify('Digite o nome do hábito'); return; }
       let updated;
       if (editingHabit) {
         updated = habits.map((item) =>
@@ -718,14 +696,13 @@
         );
         notify('Hábito atualizado');
       } else {
-        const newHabit = {
+        updated = [...habits, {
           id: 'h-' + Date.now(),
           title: hTitle.trim(),
           target: hTarget.trim() || 'Diário',
           streak: 0,
           completedDates: []
-        };
-        updated = [...habits, newHabit];
+        }];
         notify('Hábito criado');
       }
       setHabits(updated);
@@ -755,15 +732,8 @@
       syncToCloud(tasks, updated);
     }
 
-    // --- Backup Export / Import ---
     function handleExportBackup() {
-      const payload = {
-        app: 'Núcleo PWA',
-        exportedAt: new Date().toISOString(),
-        user: currentUser,
-        tasks,
-        habits
-      };
+      const payload = { app: 'Núcleo PWA', exportedAt: new Date().toISOString(), user: currentUser, tasks, habits };
       const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
@@ -792,7 +762,6 @@
       reader.readAsText(file);
     }
 
-    // --- Derived Metrics ---
     const completedTasksCount = useMemo(() => tasks.filter((t) => t.completed).length, [tasks]);
     const taskProgressPct = tasks.length > 0 ? Math.round((completedTasksCount / tasks.length) * 100) : 0;
 
@@ -805,9 +774,6 @@
     const weekDays = useMemo(() => getWeekDays(), []);
     const bestStreak = useMemo(() => habits.reduce((max, item) => Math.max(max, item.streak || 0), 0), [habits]);
 
-    // =========================================================================
-    // RENDER: AUTHENTICATION FLOW (Login / Criar Conta / Recuperar Senha)
-    // =========================================================================
     if (!currentUser) {
       return h('div', { className: 'app-shell' },
         toast ? h('div', { className: 'toast-banner', role: 'status' }, h('span', null, toast)) : null,
@@ -821,50 +787,29 @@
             gap: '22px'
           }
         },
-          // Top Google Sheets Connection Bar
           h('div', {
             className: 'card-outline',
-            style: {
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              gap: '12px',
-              padding: '12px 14px'
-            }
+            style: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px', padding: '12px 14px' }
           },
             h('div', { style: { display: 'flex', alignItems: 'center', gap: '10px' } },
               h('div', {
                 style: {
-                  width: 36,
-                  height: 36,
-                  borderRadius: 11,
-                  background: '#0B0B0B',
-                  color: '#FFFFFF',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  flexShrink: 0
+                  width: 36, height: 36, borderRadius: 11, background: '#0B0B0B', color: '#FFFFFF',
+                  display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0
                 }
               }, h(SvgIcon, { name: 'cloud', size: 18 })),
               h('div', null,
                 h('div', { style: { fontSize: '0.82rem', fontWeight: 700 } }, 'Google Planilhas'),
                 h('div', {
                   style: {
-                    fontSize: '0.74rem',
-                    color: sheetsUrl ? '#0B0B0B' : '#737373',
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '5px',
-                    marginTop: '2px'
+                    fontSize: '0.74rem', color: sheetsUrl ? '#0B0B0B' : '#737373',
+                    display: 'flex', alignItems: 'center', gap: '5px', marginTop: '2px'
                   }
                 },
                   h('span', {
                     style: {
-                      width: 6,
-                      height: 6,
-                      borderRadius: '50%',
-                      background: sheetsUrl ? '#0B0B0B' : '#B5B5B5',
-                      display: 'inline-block'
+                      width: 6, height: 6, borderRadius: '50%',
+                      background: sheetsUrl ? '#0B0B0B' : '#B5B5B5', display: 'inline-block'
                     }
                   }),
                   sheetsUrl ? 'Planilha conectada' : 'Modo local (sem vínculo)'
@@ -875,15 +820,10 @@
               type: 'button',
               className: 'btn-secondary',
               style: { minHeight: 38, fontSize: '0.78rem', padding: '0 12px' },
-              onClick: () => {
-                setUrlDraft(sheetsUrl);
-                setUrlStatusMsg('');
-                setSheetModalOpen(true);
-              }
+              onClick: () => { setUrlDraft(sheetsUrl); setUrlStatusMsg(''); setSheetModalOpen(true); }
             }, sheetsUrl ? 'Alterar link' : 'Colar link')
           ),
 
-          // Brand Header
           h('div', null,
             h('div', { style: { display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '12px' } },
               h(IconNucleoMark, { size: 44 }),
@@ -894,7 +834,6 @@
             )
           ),
 
-          // Auth Forms
           authView === 'login' && h('form', {
             onSubmit: handleLogin,
             style: { display: 'flex', flexDirection: 'column', gap: '14px' }
@@ -918,14 +857,8 @@
                   type: 'button',
                   onClick: () => { setAuthView('recover'); setRecoverStep(1); },
                   style: {
-                    border: 'none',
-                    background: 'none',
-                    padding: 0,
-                    fontSize: '0.78rem',
-                    fontWeight: 600,
-                    color: '#0B0B0B',
-                    textDecoration: 'underline',
-                    cursor: 'pointer'
+                    border: 'none', background: 'none', padding: 0, fontSize: '0.78rem',
+                    fontWeight: 600, color: '#0B0B0B', textDecoration: 'underline', cursor: 'pointer'
                   }
                 }, 'Esqueci minha senha')
               ),
@@ -944,19 +877,9 @@
                   onClick: () => setShowPass(!showPass),
                   'aria-label': 'Mostrar ou ocultar senha',
                   style: {
-                    position: 'absolute',
-                    right: 6,
-                    top: '50%',
-                    transform: 'translateY(-50%)',
-                    width: 38,
-                    height: 38,
-                    border: 'none',
-                    background: 'transparent',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    cursor: 'pointer',
-                    color: '#525252'
+                    position: 'absolute', right: 6, top: '50%', transform: 'translateY(-50%)',
+                    width: 38, height: 38, border: 'none', background: 'transparent',
+                    display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', color: '#525252'
                   }
                 }, h(SvgIcon, { name: showPass ? 'eyeOff' : 'eye', size: 18 }))
               )
@@ -976,13 +899,8 @@
                 type: 'button',
                 onClick: () => setAuthView('register'),
                 style: {
-                  border: 'none',
-                  background: 'none',
-                  padding: 0,
-                  fontWeight: 700,
-                  color: '#0B0B0B',
-                  textDecoration: 'underline',
-                  cursor: 'pointer'
+                  border: 'none', background: 'none', padding: 0, fontWeight: 700,
+                  color: '#0B0B0B', textDecoration: 'underline', cursor: 'pointer'
                 }
               }, 'Criar conta')
             )
@@ -1094,7 +1012,6 @@
           )
         ),
 
-        // Google Sheets Connection Bottom Sheet
         h(BottomSheet, {
           open: sheetModalOpen,
           onClose: () => setSheetModalOpen(false),
@@ -1114,14 +1031,8 @@
           }),
           urlStatusMsg ? h('div', {
             style: {
-              marginTop: '12px',
-              padding: '12px 14px',
-              borderRadius: '12px',
-              border: '1px solid #EAEAEA',
-              background: '#FAFAFA',
-              fontSize: '0.82rem',
-              fontWeight: 500,
-              color: '#0B0B0B'
+              marginTop: '12px', padding: '12px 14px', borderRadius: '12px',
+              border: '1px solid #EAEAEA', background: '#FAFAFA', fontSize: '0.82rem', fontWeight: 500, color: '#0B0B0B'
             }
           }, urlStatusMsg) : null,
           h('button', {
@@ -1135,20 +1046,11 @@
       );
     }
 
-    // =========================================================================
-    // RENDER: AUTHENTICATED APP SHELL (Tarefas, Hábitos, Perfil, Ajustes)
-    // =========================================================================
-    const tabTitles = {
-      tasks: 'Tarefas',
-      habits: 'Hábitos',
-      profile: 'Meu Perfil',
-      settings: 'Ajustes'
-    };
+    const tabTitles = { tasks: 'Tarefas', habits: 'Hábitos', profile: 'Meu Perfil', settings: 'Ajustes' };
 
     return h('div', { className: 'app-shell' },
       toast ? h('div', { className: 'toast-banner', role: 'status' }, h('span', null, toast)) : null,
 
-      // Top Sticky Header
       h('header', { className: 'top-header' },
         h('div', { style: { display: 'flex', alignItems: 'center', gap: '10px' } },
           h(IconNucleoMark, { size: 32 }),
@@ -1165,24 +1067,14 @@
               onClick: () => pullFromCloud(currentUser).then(() => notify('Dados atualizados')),
               'aria-label': 'Sincronizar agora',
               style: {
-                width: 40,
-                height: 40,
-                borderRadius: 12,
-                border: '1px solid #EAEAEA',
-                background: '#FFFFFF',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                cursor: 'pointer'
+                width: 40, height: 40, borderRadius: 12, border: '1px solid #EAEAEA',
+                background: '#FFFFFF', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer'
               }
             }, h(SvgIcon, { name: 'sync', size: 18 }))
           : null
       ),
 
-      // Main Scrollable Content
       h('main', { className: 'main-scroll' },
-
-        // --- TAB 1: TAREFAS ---
         activeTab === 'tasks' && [
           h('div', { key: 'task-summary', className: 'card-dark' },
             h('div', { style: { display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: '10px' } },
@@ -1192,17 +1084,13 @@
             h('div', { style: { width: '100%', height: 7, borderRadius: 99, background: '#2A2A2A', overflow: 'hidden' } },
               h('div', {
                 style: {
-                  width: `${taskProgressPct}%`,
-                  height: '100%',
-                  background: '#FFFFFF',
-                  borderRadius: 99,
-                  transition: 'width 0.25s ease'
+                  width: `${taskProgressPct}%`, height: '100%', background: '#FFFFFF',
+                  borderRadius: 99, transition: 'width 0.25s ease'
                 }
               })
             )
           ),
 
-          // Filter Chips (Monochrome)
           h('div', { key: 'task-filters', style: { display: 'flex', gap: '8px' } },
             [
               { id: 'all', label: `Todas (${tasks.length})` },
@@ -1215,21 +1103,16 @@
                 type: 'button',
                 onClick: () => setTaskFilter(f.id),
                 style: {
-                  minHeight: 38,
-                  padding: '0 14px',
-                  borderRadius: 11,
+                  minHeight: 38, padding: '0 14px', borderRadius: 11,
                   border: active ? '1px solid #0B0B0B' : '1px solid #EAEAEA',
                   background: active ? '#0B0B0B' : '#FFFFFF',
                   color: active ? '#FFFFFF' : '#0B0B0B',
-                  fontSize: '0.8rem',
-                  fontWeight: 600,
-                  cursor: 'pointer'
+                  fontSize: '0.8rem', fontWeight: 600, cursor: 'pointer'
                 }
               }, f.label);
             })
           ),
 
-          // Task List
           filteredTasks.length === 0
             ? h('div', { key: 'empty-tasks', className: 'card-outline', style: { textAlign: 'center', padding: '32px 16px' } },
                 h('p', { style: { margin: 0, fontWeight: 600, fontSize: '0.95rem' } }, 'Nenhuma tarefa nesta lista'),
@@ -1242,9 +1125,7 @@
                     className: 'card-outline',
                     style: {
                       padding: prefs.compact ? '11px 14px' : '14px 16px',
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: '12px'
+                      display: 'flex', alignItems: 'center', gap: '12px'
                     }
                   },
                     h('button', {
@@ -1252,17 +1133,9 @@
                       onClick: () => toggleTask(task.id),
                       'aria-label': task.completed ? 'Desmarcar tarefa' : 'Concluir tarefa',
                       style: {
-                        width: 28,
-                        height: 28,
-                        minWidth: 28,
-                        borderRadius: 9,
-                        border: '1.8px solid #0B0B0B',
-                        background: task.completed ? '#0B0B0B' : '#FFFFFF',
-                        color: '#FFFFFF',
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        cursor: 'pointer'
+                        width: 28, height: 28, minWidth: 28, borderRadius: 9, border: '1.8px solid #0B0B0B',
+                        background: task.completed ? '#0B0B0B' : '#FFFFFF', color: '#FFFFFF',
+                        display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer'
                       }
                     }, task.completed ? h(SvgIcon, { name: 'check', size: 15, color: '#FFFFFF' }) : null),
 
@@ -1272,13 +1145,10 @@
                     },
                       h('div', {
                         style: {
-                          fontSize: '0.92rem',
-                          fontWeight: 600,
+                          fontSize: '0.92rem', fontWeight: 600,
                           textDecoration: task.completed ? 'line-through' : 'none',
                           color: task.completed ? '#8A8A8A' : '#0B0B0B',
-                          overflow: 'hidden',
-                          textOverflow: 'ellipsis',
-                          whiteSpace: 'nowrap'
+                          overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap'
                         }
                       }, task.title),
                       h('div', { style: { fontSize: '0.76rem', color: '#737373', marginTop: '3px' } },
@@ -1290,9 +1160,7 @@
               )
         ],
 
-        // --- TAB 2: HÁBITOS ---
         activeTab === 'habits' && [
-          // Weekly Consistency Card
           h('div', { key: 'habit-week-card', className: 'card-dark' },
             h('div', { style: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '14px' } },
               h('span', { style: { fontSize: '0.84rem', fontWeight: 600, color: '#FFFFFF' } }, 'Consistência semanal'),
@@ -1311,22 +1179,15 @@
                     border: selected ? '1.5px solid #FFFFFF' : '1px solid #2B2B2B',
                     background: selected ? '#FFFFFF' : '#171717',
                     color: selected ? '#0B0B0B' : '#FFFFFF',
-                    borderRadius: 12,
-                    padding: '8px 4px',
-                    display: 'flex',
-                    flexDirection: 'column',
-                    alignItems: 'center',
-                    gap: '4px',
-                    cursor: 'pointer'
+                    borderRadius: 12, padding: '8px 4px', display: 'flex', flexDirection: 'column',
+                    alignItems: 'center', gap: '4px', cursor: 'pointer'
                   }
                 },
                   h('span', { style: { fontSize: '0.68rem', opacity: 0.8 } }, day.label),
                   h('span', { style: { fontSize: '0.84rem', fontWeight: 700 } }, day.dayNum),
                   h('span', {
                     style: {
-                      width: 6,
-                      height: 6,
-                      borderRadius: '50%',
+                      width: 6, height: 6, borderRadius: '50%',
                       background: ratio > 0 ? (selected ? '#0B0B0B' : '#FFFFFF') : 'transparent'
                     }
                   })
@@ -1335,7 +1196,6 @@
             )
           ),
 
-          // Habit Cards
           habits.length === 0
             ? h('div', { key: 'empty-habits', className: 'card-outline', style: { textAlign: 'center', padding: '32px 16px' } },
                 h('p', { style: { margin: 0, fontWeight: 600 } }, 'Nenhum hábito cadastrado'),
@@ -1347,12 +1207,7 @@
                   return h('div', {
                     key: habit.id,
                     className: 'card-outline',
-                    style: {
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'space-between',
-                      gap: '12px'
-                    }
+                    style: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px' }
                   },
                     h('div', {
                       onClick: () => openEditHabitSheet(habit),
@@ -1361,12 +1216,8 @@
                       h('div', { style: { fontSize: '0.94rem', fontWeight: 600 } }, habit.title),
                       h('div', {
                         style: {
-                          display: 'flex',
-                          alignItems: 'center',
-                          gap: '8px',
-                          fontSize: '0.76rem',
-                          color: '#525252',
-                          marginTop: '4px'
+                          display: 'flex', alignItems: 'center', gap: '8px',
+                          fontSize: '0.76rem', color: '#525252', marginTop: '4px'
                         }
                       },
                         h('span', null, habit.target || 'Diário'),
@@ -1382,17 +1233,10 @@
                       onClick: () => toggleHabitDay(habit.id, selectedDayISO),
                       'aria-label': doneSelected ? 'Desmarcar hábito' : 'Marcar hábito como concluído',
                       style: {
-                        width: 48,
-                        height: 48,
-                        minWidth: 48,
-                        borderRadius: 15,
-                        border: '1.8px solid #0B0B0B',
+                        width: 48, height: 48, minWidth: 48, borderRadius: 15, border: '1.8px solid #0B0B0B',
                         background: doneSelected ? '#0B0B0B' : '#FFFFFF',
                         color: doneSelected ? '#FFFFFF' : '#0B0B0B',
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        cursor: 'pointer'
+                        display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer'
                       }
                     }, h(SvgIcon, { name: 'check', size: 20, color: doneSelected ? '#FFFFFF' : '#0B0B0B' }))
                   );
@@ -1400,7 +1244,6 @@
               )
         ],
 
-        // --- TAB 3: MEU PERFIL (Unified screen with inline pencil editing, zero secondary modals) ---
         activeTab === 'profile' && [
           h('div', {
             key: 'profile-hero',
@@ -1409,17 +1252,8 @@
           },
             h('div', {
               style: {
-                width: 56,
-                height: 56,
-                borderRadius: 18,
-                background: '#0B0B0B',
-                color: '#FFFFFF',
-                fontSize: '1.25rem',
-                fontWeight: 700,
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                flexShrink: 0
+                width: 56, height: 56, borderRadius: 18, background: '#0B0B0B', color: '#FFFFFF',
+                fontSize: '1.25rem', fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0
               }
             }, (currentUser.name || 'N').slice(0, 2).toUpperCase()),
             h('div', { style: { minWidth: 0, flex: 1 } },
@@ -1428,7 +1262,6 @@
             )
           ),
 
-          // Stats Grid
           h('div', {
             key: 'profile-stats',
             style: { display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '10px' }
@@ -1445,7 +1278,6 @@
             )
           ),
 
-          // Inline Editable Fields Card
           h('div', { key: 'profile-inline-card', className: 'card-outline', style: { display: 'flex', flexDirection: 'column', gap: '16px' } },
             [
               { field: 'name', label: 'Nome de exibição', value: currentUser.name },
@@ -1476,48 +1308,22 @@
                         },
                         'aria-label': 'Salvar alteração',
                         style: {
-                          width: 42,
-                          height: 42,
-                          minWidth: 42,
-                          borderRadius: 12,
-                          border: 'none',
-                          background: '#0B0B0B',
-                          color: '#FFFFFF',
-                          display: 'flex',
-                          alignItems: 'center',
-                          justifyContent: 'center',
-                          cursor: 'pointer'
+                          width: 42, height: 42, minWidth: 42, borderRadius: 12, border: 'none',
+                          background: '#0B0B0B', color: '#FFFFFF', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer'
                         }
                       }, h(SvgIcon, { name: 'check', size: 18, color: '#FFFFFF' }))
                     )
                   : h('div', {
-                      style: {
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'space-between',
-                        gap: '10px'
-                      }
+                      style: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px' }
                     },
                       h('span', { style: { fontSize: '0.92rem', fontWeight: 500, color: '#0B0B0B' } }, row.value),
                       h('button', {
                         type: 'button',
-                        onClick: () => {
-                          setEditingField(row.field);
-                          setInlineDraft(row.value);
-                        },
+                        onClick: () => { setEditingField(row.field); setInlineDraft(row.value); },
                         'aria-label': `Editar ${row.label}`,
                         style: {
-                          width: 38,
-                          height: 38,
-                          minWidth: 38,
-                          borderRadius: 11,
-                          border: '1px solid #EAEAEA',
-                          background: '#FFFFFF',
-                          color: '#0B0B0B',
-                          display: 'flex',
-                          alignItems: 'center',
-                          justifyContent: 'center',
-                          cursor: 'pointer'
+                          width: 38, height: 38, minWidth: 38, borderRadius: 11, border: '1px solid #EAEAEA',
+                          background: '#FFFFFF', color: '#0B0B0B', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer'
                         }
                       }, h(SvgIcon, { name: 'pencil', size: 16 }))
                     )
@@ -1526,9 +1332,7 @@
           )
         ],
 
-        // --- TAB 4: AJUSTES ---
         activeTab === 'settings' && [
-          // Database Card
           h('div', { key: 'set-db', className: 'card-outline' },
             h('div', { style: { fontSize: '0.92rem', fontWeight: 700, marginBottom: '4px' } }, 'Banco de Dados (Google Planilhas)'),
             h('p', { style: { margin: '0 0 12px', fontSize: '0.8rem', color: '#525252' } },
@@ -1538,15 +1342,10 @@
               type: 'button',
               className: 'btn-secondary',
               style: { width: '100%' },
-              onClick: () => {
-                setUrlDraft(sheetsUrl);
-                setUrlStatusMsg('');
-                setSheetModalOpen(true);
-              }
+              onClick: () => { setUrlDraft(sheetsUrl); setUrlStatusMsg(''); setSheetModalOpen(true); }
             }, sheetsUrl ? 'Gerenciar link da planilha' : 'Conectar Planilha Google')
           ),
 
-          // Display & Behavior Card
           h('div', { key: 'set-prefs', className: 'card-outline', style: { display: 'flex', flexDirection: 'column', gap: '16px' } },
             h('div', null,
               h('div', { style: { fontSize: '0.86rem', fontWeight: 600, marginBottom: '8px' } }, 'Tamanho da fonte'),
@@ -1562,14 +1361,11 @@
                     type: 'button',
                     onClick: () => setPrefs({ ...prefs, fontScale: opt.id }),
                     style: {
-                      minHeight: 40,
-                      borderRadius: 11,
+                      minHeight: 40, borderRadius: 11,
                       border: active ? '1px solid #0B0B0B' : '1px solid #EAEAEA',
                       background: active ? '#0B0B0B' : '#FFFFFF',
                       color: active ? '#FFFFFF' : '#0B0B0B',
-                      fontSize: '0.8rem',
-                      fontWeight: 600,
-                      cursor: 'pointer'
+                      fontSize: '0.8rem', fontWeight: 600, cursor: 'pointer'
                     }
                   }, opt.label);
                 })
@@ -1599,43 +1395,21 @@
             )
           ),
 
-          // Backup & Sign Out
           h('div', { key: 'set-backup', className: 'card-outline', style: { display: 'flex', flexDirection: 'column', gap: '10px' } },
-            h('button', {
-              type: 'button',
-              className: 'btn-secondary',
-              style: { width: '100%' },
-              onClick: handleExportBackup
-            }, 'Exportar backup (.json)'),
-            h('button', {
-              type: 'button',
-              className: 'btn-secondary',
-              style: { width: '100%' },
-              onClick: () => fileInputRef.current && fileInputRef.current.click()
-            }, 'Restaurar backup (.json)'),
-            h('input', {
-              ref: fileInputRef,
-              type: 'file',
-              accept: '.json,application/json',
-              style: { display: 'none' },
-              onChange: handleImportBackup
-            })
+            h('button', { type: 'button', className: 'btn-secondary', style: { width: '100%' }, onClick: handleExportBackup }, 'Exportar backup (.json)'),
+            h('button', { type: 'button', className: 'btn-secondary', style: { width: '100%' }, onClick: () => fileInputRef.current && fileInputRef.current.click() }, 'Restaurar backup (.json)'),
+            h('input', { ref: fileInputRef, type: 'file', accept: '.json,application/json', style: { display: 'none' }, onChange: handleImportBackup })
           ),
 
           h('button', {
             key: 'set-logout',
             type: 'button',
             className: 'btn-primary',
-            onClick: () => {
-              setCurrentUser(null);
-              setActiveTab('tasks');
-              notify('Sessão encerrada');
-            }
+            onClick: () => { setCurrentUser(null); setActiveTab('tasks'); notify('Sessão encerrada'); }
           }, h(SvgIcon, { name: 'logout', size: 18, color: '#FFFFFF' }), 'Sair da conta')
         ]
       ),
 
-      // Floating Action Button on Tasks or Habits
       (activeTab === 'tasks' || activeTab === 'habits')
         ? h('button', {
             type: 'button',
@@ -1645,7 +1419,6 @@
           }, h(SvgIcon, { name: 'plus', size: 24, color: '#FFFFFF' }))
         : null,
 
-      // Bottom Navigation Bar (4 Cores)
       h('nav', { className: 'bottom-nav', 'aria-label': 'Navegação principal' },
         [
           { id: 'tasks', label: 'Tarefas', icon: 'tasks' },
@@ -1666,7 +1439,6 @@
         })
       ),
 
-      // Task Bottom Sheet
       h(BottomSheet, {
         open: taskSheetOpen,
         onClose: () => setTaskSheetOpen(false),
@@ -1675,31 +1447,16 @@
         h('form', { onSubmit: saveTaskForm, style: { display: 'flex', flexDirection: 'column', gap: '12px' } },
           h('div', null,
             h('label', { style: { display: 'block', fontSize: '0.8rem', fontWeight: 600, marginBottom: '5px' } }, 'Título'),
-            h('input', {
-              className: 'input-field',
-              type: 'text',
-              placeholder: 'Ex: Finalizar apresentação',
-              value: tTitle,
-              onChange: (e) => setTTitle(e.target.value)
-            })
+            h('input', { className: 'input-field', type: 'text', placeholder: 'Ex: Finalizar apresentação', value: tTitle, onChange: (e) => setTTitle(e.target.value) })
           ),
           h('div', { style: { display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' } },
             h('div', null,
               h('label', { style: { display: 'block', fontSize: '0.8rem', fontWeight: 600, marginBottom: '5px' } }, 'Horário'),
-              h('input', {
-                className: 'input-field',
-                type: 'time',
-                value: tTime,
-                onChange: (e) => setTTime(e.target.value)
-              })
+              h('input', { className: 'input-field', type: 'time', value: tTime, onChange: (e) => setTTime(e.target.value) })
             ),
             h('div', null,
               h('label', { style: { display: 'block', fontSize: '0.8rem', fontWeight: 600, marginBottom: '5px' } }, 'Prioridade'),
-              h('select', {
-                className: 'input-field',
-                value: tPriority,
-                onChange: (e) => setTPriority(e.target.value)
-              },
+              h('select', { className: 'input-field', value: tPriority, onChange: (e) => setTPriority(e.target.value) },
                 h('option', { value: 'Alta' }, 'Alta'),
                 h('option', { value: 'Média' }, 'Média'),
                 h('option', { value: 'Baixa' }, 'Baixa')
@@ -1708,27 +1465,17 @@
           ),
           h('div', null,
             h('label', { style: { display: 'block', fontSize: '0.8rem', fontWeight: 600, marginBottom: '5px' } }, 'Notas (opcional)'),
-            h('textarea', {
-              className: 'input-field',
-              rows: 2,
-              placeholder: 'Detalhes adicionais...',
-              value: tNotes,
-              onChange: (e) => setTNotes(e.target.value)
-            })
+            h('textarea', { className: 'input-field', rows: 2, placeholder: 'Detalhes adicionais...', value: tNotes, onChange: (e) => setTNotes(e.target.value) })
           ),
           h('button', { type: 'submit', className: 'btn-primary' }, editingTask ? 'Salvar alterações' : 'Criar tarefa'),
           editingTask
-            ? h('button', {
-                type: 'button',
-                className: 'btn-secondary',
-                style: { width: '100%' },
-                onClick: () => deleteTask(editingTask.id)
-              }, h(SvgIcon, { name: 'trash', size: 16 }), 'Excluir tarefa')
+            ? h('button', { type: 'button', className: 'btn-secondary', style: { width: '100%' }, onClick: () => deleteTask(editingTask.id) },
+                h(SvgIcon, { name: 'trash', size: 16 }), 'Excluir tarefa'
+              )
             : null
         )
       ),
 
-      // Habit Bottom Sheet
       h(BottomSheet, {
         open: habitSheetOpen,
         onClose: () => setHabitSheetOpen(false),
@@ -1737,37 +1484,21 @@
         h('form', { onSubmit: saveHabitForm, style: { display: 'flex', flexDirection: 'column', gap: '12px' } },
           h('div', null,
             h('label', { style: { display: 'block', fontSize: '0.8rem', fontWeight: 600, marginBottom: '5px' } }, 'Nome do hábito'),
-            h('input', {
-              className: 'input-field',
-              type: 'text',
-              placeholder: 'Ex: Ler 20 páginas',
-              value: hTitle,
-              onChange: (e) => setHTitle(e.target.value)
-            })
+            h('input', { className: 'input-field', type: 'text', placeholder: 'Ex: Ler 20 páginas', value: hTitle, onChange: (e) => setHTitle(e.target.value) })
           ),
           h('div', null,
             h('label', { style: { display: 'block', fontSize: '0.8rem', fontWeight: 600, marginBottom: '5px' } }, 'Frequência / Horário'),
-            h('input', {
-              className: 'input-field',
-              type: 'text',
-              placeholder: 'Ex: Diário • Manhã',
-              value: hTarget,
-              onChange: (e) => setHTarget(e.target.value)
-            })
+            h('input', { className: 'input-field', type: 'text', placeholder: 'Ex: Diário • Manhã', value: hTarget, onChange: (e) => setHTarget(e.target.value) })
           ),
           h('button', { type: 'submit', className: 'btn-primary' }, editingHabit ? 'Salvar hábito' : 'Criar hábito'),
           editingHabit
-            ? h('button', {
-                type: 'button',
-                className: 'btn-secondary',
-                style: { width: '100%' },
-                onClick: () => deleteHabit(editingHabit.id)
-              }, h(SvgIcon, { name: 'trash', size: 16 }), 'Excluir hábito')
+            ? h('button', { type: 'button', className: 'btn-secondary', style: { width: '100%' }, onClick: () => deleteHabit(editingHabit.id) },
+                h(SvgIcon, { name: 'trash', size: 16 }), 'Excluir hábito'
+              )
             : null
         )
       ),
 
-      // Google Sheets Bottom Sheet inside Settings
       h(BottomSheet, {
         open: sheetModalOpen,
         onClose: () => setSheetModalOpen(false),
@@ -1787,14 +1518,8 @@
         }),
         urlStatusMsg ? h('div', {
           style: {
-            marginTop: '12px',
-            padding: '12px 14px',
-            borderRadius: '12px',
-            border: '1px solid #EAEAEA',
-            background: '#FAFAFA',
-            fontSize: '0.82rem',
-            fontWeight: 500,
-            color: '#0B0B0B'
+            marginTop: '12px', padding: '12px 14px', borderRadius: '12px',
+            border: '1px solid #EAEAEA', background: '#FAFAFA', fontSize: '0.82rem', fontWeight: 500, color: '#0B0B0B'
           }
         }, urlStatusMsg) : null,
         h('button', {

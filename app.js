@@ -436,50 +436,37 @@
       }
     });
 
-    // Quick-lock state (Biometric WebAuthn + 4-digit PIN)
+    // Biometria exclusiva do APK Android (Trusted Web Activity).
+    // A PWA aberta em navegador utiliza somente e-mail e senha.
+    const isApkTwa = (() => {
+      try { return document.referrer.startsWith('android-app://'); }
+      catch (e) { return false; }
+    })();
+
     const [quickLock, setQuickLock] = useState(() => {
       try {
-        const raw = localStorage.getItem(STORAGE_KEYS.QUICK_LOCK);
-        return raw ? JSON.parse(raw) : null;
-      } catch (e) {
-        return null;
-      }
+        const saved = JSON.parse(localStorage.getItem(STORAGE_KEYS.QUICK_LOCK) || 'null');
+        return saved && saved.biometricCredId && saved.savedUser ? saved : null;
+      } catch (e) { return null; }
     });
-
     const [bioSupported, setBioSupported] = useState(false);
-    const [isLocked, setIsLocked] = useState(() => {
-      try {
-        const u = localStorage.getItem(STORAGE_KEYS.USER);
-        const ql = JSON.parse(localStorage.getItem(STORAGE_KEYS.QUICK_LOCK) || 'null');
-        return !!(u && ql && ql.enabled && ql.pin);
-      } catch (e) {
-        return false;
-      }
-    });
-
-    const [unlockPinInput, setUnlockPinInput] = useState('');
     const [bioVerifying, setBioVerifying] = useState(false);
-    const autoBioTriggeredRef = useRef(false);
-
-    // PIN Setup sheet state
-    const [pinSetupOpen, setPinSetupOpen] = useState(false);
-    const [pinSetupStep, setPinSetupStep] = useState(1); // 1: create PIN, 2: confirm PIN, 3: biometric link
-    const [pinFirstDraft, setPinFirstDraft] = useState('');
-    const [pinConfirmDraft, setPinConfirmDraft] = useState('');
 
     useEffect(() => {
-      checkBiometricSupport().then((ok) => setBioSupported(ok));
-    }, []);
+      if (isApkTwa) checkBiometricSupport().then(setBioSupported);
+    }, [isApkTwa]);
 
     useEffect(() => {
-      if (quickLock) {
+      if (isApkTwa && quickLock && quickLock.biometricCredId && quickLock.savedUser) {
         localStorage.setItem(STORAGE_KEYS.QUICK_LOCK, JSON.stringify(quickLock));
       } else {
         localStorage.removeItem(STORAGE_KEYS.QUICK_LOCK);
       }
-    }, [quickLock]);
+    }, [quickLock, isApkTwa]);
 
-    const [authView, setAuthView] = useState(() => quickLock && quickLock.enabled && quickLock.savedUser && quickLock.biometricCredId ? 'remembered' : 'login');
+    const [authView, setAuthView] = useState(() =>
+      isApkTwa && quickLock && quickLock.savedUser && quickLock.biometricCredId ? 'remembered' : 'login'
+    );
     const [authName, setAuthName] = useState('');
     const [authEmail, setAuthEmail] = useState('');
     const [authPass, setAuthPass] = useState('');

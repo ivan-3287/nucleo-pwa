@@ -12,6 +12,18 @@
     QUICK_LOCK: 'nucleo_quick_lock_v1'
   };
 
+  function formatTaskDue(task) {
+    const raw = task && (task.dueTime || task.dueDate);
+    if (!raw) return 'Horário não definido';
+    if (typeof raw === 'string' && raw.startsWith('1899-12-30')) return 'Horário não definido';
+    if (typeof raw === 'string' && /^\\d{2}:\\d{2}$/.test(raw)) return raw;
+    const parsed = new Date(raw);
+    if (typeof raw === 'string' && raw.includes('T') && !Number.isNaN(parsed.getTime())) {
+      return parsed.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+    }
+    return 'Horário não definido';
+  }
+
   function getTodayISO() {
     const d = new Date();
     const y = d.getFullYear();
@@ -1563,7 +1575,7 @@
                         }
                       }, task.title),
                       h('div', { style: { fontSize: '0.76rem', color: '#737373', marginTop: '3px' } },
-                        `${task.dueTime || 'Hoje'} • Prioridade ${task.priority || 'Média'}`
+                        `${formatTaskDue(task)} • Prioridade ${task.priority || 'Média'}`
                       )
                     )
                   )

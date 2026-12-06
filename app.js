@@ -956,10 +956,8 @@
       const email = authEmail.trim().toLowerCase();
       if (recoverStep === 1) {
         if (!email) { notify('Informe seu e-mail cadastrado'); return; }
-        const code = String(Math.floor(100000 + Math.random() * 900000));
-        setRecoverCodeSent(code);
-        setRecoverStep(2);
-        notify(`Código gerado: ${code}`);
+        notify('A recuperação por e-mail ainda não está configurada. Entre com outra conta ou contate o suporte.');
+        return;
       } else if (recoverStep === 2) {
         if (recoverCodeInput.trim() !== recoverCodeSent) {
           notify('Código incorreto. Verifique os 6 dígitos.');
@@ -1292,7 +1290,7 @@
                 h(SvgIcon, { name: 'fingerprint', size: 22, color: '#666666' }),
                 h('span', null, bioVerifying ? 'Aguardando autenticação…' : 'Toque para autenticar')
               ), h('button', { type: 'button', className: 'auth-link', onClick: () => { setAuthEmail(quickLock.savedUser.email || ''); setAuthView('recover'); setRecoverStep(1); } }, 'Esqueceu a senha?')),
-              h('button', { type: 'submit', className: 'auth-primary', disabled: authLoading }, authLoading ? 'Entrando...' : 'Entrar'),
+              h('button', { type: 'button', className: 'auth-primary', disabled: bioVerifying, onClick: handleBiometricUnlock }, bioVerifying ? 'Aguardando autenticação…' : 'Entrar com biometria'),
               h('button', { type: 'button', className: 'auth-secondary auth-text-action', onClick: authBack }, 'Entrar com outra conta')
             ),
             authView === 'register' && h('form', { className: 'auth-form', onSubmit: handleRegister },
@@ -1312,14 +1310,14 @@
             ),
             authView === 'recover' && h('form', { className: 'auth-form', onSubmit: handleRecoverSubmit },
               h('div', { className: 'auth-progress', 'aria-label': 'Etapa ' + recoverStep + ' de 3' },
-                h('span', { className: 'auth-progress-segment active' }),
+                h('span', { className: 'auth-progress-segment' + (recoverStep >= 1 ? ' active' : '') }),
                 h('span', { className: 'auth-progress-label' }, recoverStep + ' de 3'),
-                h('span', { className: 'auth-progress-segment' }),
-                h('span', { className: 'auth-progress-segment' })
+                h('span', { className: 'auth-progress-segment' + (recoverStep >= 2 ? ' active' : '') }),
+                h('span', { className: 'auth-progress-segment' + (recoverStep >= 3 ? ' active' : '') })
               ),
               h('div', { className: 'auth-heading' },
                 h('h1', null, 'Recuperar senha'),
-                h('p', null, 'Digite seu e-mail para enviarmos um código de verificação.')
+                h('p', null, 'A recuperação por e-mail ainda não está configurada. Para proteger sua conta, não é possível redefinir a senha por esta tela.')
               ),
               recoverStep === 1 && field('E-mail', h('input', inputProps('email', 'seu@email.com', authEmail, setAuthEmail, 'email', { inputMode: 'email', required: true }))),
               recoverStep === 2 && field('Código de verificação', h('input', inputProps('text', '000000', recoverCodeInput, setRecoverCodeInput, 'one-time-code', { inputMode: 'numeric', maxLength: 6, required: true }))),

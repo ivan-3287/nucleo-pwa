@@ -572,7 +572,7 @@
       }
     }, [quickLock]);
 
-    const [authView, setAuthView] = useState('login');
+    const [authView, setAuthView] = useState(() => quickLock && quickLock.enabled && quickLock.savedUser && quickLock.biometricCredId ? 'remembered' : 'login');
     const [authName, setAuthName] = useState('');
     const [authEmail, setAuthEmail] = useState('');
     const [authPass, setAuthPass] = useState('');
@@ -1158,7 +1158,7 @@
     // QUICK UNLOCK SCREEN (Fingerprint WebAuthn + 4-Digit PIN Keypad)
     // =========================================================================
     const lockUser = currentUser || (quickLock && quickLock.savedUser);
-    if (isLocked && quickLock && quickLock.enabled && lockUser) {
+    if (isLocked && quickLock && quickLock.enabled && lockUser && !(quickLock.biometricCredId && bioSupported)) {
       const hasBio = !!(quickLock.biometricCredId && bioSupported);
       return h('div', { className: 'app-shell' },
         toast ? h('div', { className: 'toast-banner', role: 'status' }, h('span', null, toast)) : null,
@@ -1234,223 +1234,105 @@
     // =========================================================================
     if (!currentUser) {
       const hasSavedQuickUnlock = !!(quickLock && quickLock.enabled && quickLock.pin && quickLock.savedUser);
+      const remembered = !!(hasSavedQuickUnlock && quickLock.biometricCredId && bioSupported && authView === 'remembered');
+      const authBack = () => {
+        setAuthView('login');
+        setAuthPass('');
+        setAuthEmail('');
+        setShowPass(false);
+      };
+      const authBrand = h('div', { className: 'auth-brand' },
+        h(IconNucleoMark, { size: 52 }),
+        h('div', { className: 'auth-brand-name' }, 'Núcleo')
+      );
+      const authBackButton = h('button', {
+        type: 'button', className: 'auth-back', 'aria-label': 'Voltar',
+        onClick: authBack
+      }, h(SvgIcon, { name: 'backspace', size: 20 }));
+      const field = (label, input, link) => h('div', { className: 'auth-field' },
+        h('div', { className: 'auth-label-row' }, h('label', null, label), link || null),
+        input
+      );
+      const inputProps = (type, placeholder, value, setter, autocomplete, extra={}) => ({
+        className: 'auth-input', type, placeholder, value,
+        autoComplete: autocomplete, onChange: e => setter(e.target.value), ...extra
+      });
 
-      return h('div', { className: 'app-shell' },
+      return h('div', { className: 'app-shell auth-shell' },
         toast ? h('div', { className: 'toast-banner', role: 'status' }, h('span', null, toast)) : null,
-        h('div', {
-          style: {
-            flex: 1,
-            padding: 'calc(44px + env(safe-area-inset-top, 0px)) 24px 32px',
-            display: 'flex',
-            flexDirection: 'column',
-            justifyContent: 'space-between',
-            gap: '28px'
-          }
-        },
-          h('div', { style: { display: 'flex', alignItems: 'center', gap: '14px' } },
-            h(IconNucleoMark, { size: 48 }),
-            h('div', null,
-              h('h1', { style: { margin: 0, fontSize: '1.75rem', fontWeight: 700, letterSpacing: '-0.03em' } }, 'Núcleo'),
-              h('p', { style: { margin: '2px 0 0', fontSize: '0.88rem', color: '#525252' } }, 'Hábitos & Tarefas Essenciais')
-            )
+        h('div', { className: 'auth-layout' },
+          h('header', { className: 'auth-header' },
+            authView !== 'login' && authView !== 'remembered' ? authBackButton : null,
+            authBrand
           ),
-
-          authView === 'login' && h('form', {
-            onSubmit: handleLogin,
-            style: { display: 'flex', flexDirection: 'column', gap: '14px' }
-          },
-            hasSavedQuickUnlock
-              ? h('button', {
-                  type: 'button',
-                  className: 'btn-primary',
-                  style: { marginBottom: '4px' },
-                  onClick: () => {
-                    setUnlockPinInput('');
-                    setIsLocked(true);
-                  }
-                },
-                  h(SvgIcon, { name: quickLock.biometricCredId && bioSupported ? 'fingerprint' : 'lock', size: 19, color: '#FFFFFF' }),
-                  `Entrar rápido como ${quickLock.savedUser.name.split(' ')[0]}`
+          h('main', { className: 'auth-main' },
+            authView === 'login' && h('form', { className: 'auth-form', onSubmit: handleLogin },
+              h('div', { className: 'auth-heading' },
+                h('h1', null, 'Entrar'),
+                h('p', null, 'Organize sua rotina com calma.')
+              ),
+              field('E-mail', h('input', inputProps('email', 'seu@email.com', authEmail, setAuthEmail, 'email', { inputMode: 'email', required: true }))),
+              field('Senha', h('div', { className: 'auth-input-wrap' },
+                h('input', inputProps(showPass ? 'text' : 'password', '••••••••', authPass, setAuthPass, 'current-password', { required: true })),
+                h('button', { type: 'button', className: 'auth-eye', 'aria-label': showPass ? 'Ocultar senha' : 'Mostrar senha', onClick: () => setShowPass(!showPass) },
+                  h(SvgIcon, { name: showPass ? 'eyeOff' : 'eye', size: 20, color: '#666666' })
                 )
-              : null,
-
-            h('div', null,
-              h('label', { style: { display: 'block', fontSize: '0.8rem', fontWeight: 600, marginBottom: '6px' } }, 'E-mail'),
-              h('input', {
-                className: 'input-field',
-                type: 'email',
-                inputMode: 'email',
-                autoComplete: 'email',
-                placeholder: 'voce@exemplo.com',
-                value: authEmail,
-                onChange: (e) => setAuthEmail(e.target.value)
-              })
+              ), h('button', { type: 'button', className: 'auth-link', onClick: () => { setAuthView('recover'); setRecoverStep(1); } }, 'Esqueceu a senha?')),
+              h('button', { type: 'submit', className: 'auth-primary', disabled: authLoading }, authLoading ? 'Entrando...' : 'Entrar'),
+              h('button', { type: 'button', className: 'auth-secondary', onClick: () => notify('A demonstração será disponibilizada por convite.') }, 'Explorar sem conta')
             ),
-            h('div', null,
-              h('div', { style: { display: 'flex', justifyContent: 'space-between', marginBottom: '6px' } },
-                h('label', { style: { fontSize: '0.8rem', fontWeight: 600 } }, 'Senha'),
-                h('button', {
-                  type: 'button',
-                  onClick: () => { setAuthView('recover'); setRecoverStep(1); },
-                  style: {
-                    border: 'none', background: 'none', padding: 0, fontSize: '0.78rem',
-                    fontWeight: 600, color: '#0B0B0B', textDecoration: 'underline', cursor: 'pointer'
-                  }
-                }, 'Esqueci minha senha')
+            authView === 'remembered' && h('form', { className: 'auth-form', onSubmit: handleLogin },
+              h('div', { className: 'auth-heading' },
+                h('h1', null, 'Olá novamente'),
+                h('p', null, 'Continue de onde você parou.')
               ),
-              h('div', { style: { position: 'relative' } },
-                h('input', {
-                  className: 'input-field',
-                  type: showPass ? 'text' : 'password',
-                  autoComplete: 'current-password',
-                  placeholder: '••••••••',
-                  style: { paddingRight: '46px' },
-                  value: authPass,
-                  onChange: (e) => setAuthPass(e.target.value)
-                }),
-                h('button', {
-                  type: 'button',
-                  onClick: () => setShowPass(!showPass),
-                  'aria-label': 'Mostrar ou ocultar senha',
-                  style: {
-                    position: 'absolute', right: 6, top: '50%', transform: 'translateY(-50%)',
-                    width: 38, height: 38, border: 'none', background: 'transparent',
-                    display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', color: '#525252'
-                  }
-                }, h(SvgIcon, { name: showPass ? 'eyeOff' : 'eye', size: 18 }))
-              )
+              field('E-mail', h('input', { className: 'auth-input auth-input-saved', type: 'email', value: quickLock.savedUser.email || '', readOnly: true, autoComplete: 'username' }),
+                h('button', { type: 'button', className: 'auth-link', onClick: authBack }, 'Trocar de conta')),
+              field('Senha', h('button', { type: 'button', className: 'auth-bio-field', onClick: handleBiometricUnlock, disabled: bioVerifying },
+                h(SvgIcon, { name: 'fingerprint', size: 22, color: '#666666' }),
+                h('span', null, bioVerifying ? 'Aguardando autenticação…' : 'Toque para autenticar')
+              ), h('button', { type: 'button', className: 'auth-link', onClick: () => { setAuthEmail(quickLock.savedUser.email || ''); setAuthView('recover'); setRecoverStep(1); } }, 'Esqueceu a senha?')),
+              h('button', { type: 'submit', className: 'auth-primary', disabled: authLoading }, authLoading ? 'Entrando...' : 'Entrar'),
+              h('button', { type: 'button', className: 'auth-secondary auth-text-action', onClick: authBack }, 'Entrar com outra conta')
             ),
-            h('button', {
-              type: 'submit',
-              className: hasSavedQuickUnlock ? 'btn-secondary' : 'btn-primary',
-              style: hasSavedQuickUnlock ? { width: '100%', minHeight: 48 } : undefined,
-              disabled: authLoading
-            },
-              authLoading ? 'Entrando...' : 'Entrar no Núcleo'
+            authView === 'register' && h('form', { className: 'auth-form', onSubmit: handleRegister },
+              h('div', { className: 'auth-heading' },
+                h('h1', null, 'Criar conta'),
+                h('p', null, 'Comece a organizar seus hábitos e tarefas.')
+              ),
+              field('Nome', h('input', inputProps('text', 'Seu nome', authName, setAuthName, 'name', { required: true }))),
+              field('E-mail', h('input', inputProps('email', 'seu@email.com', authEmail, setAuthEmail, 'email', { inputMode: 'email', required: true }))),
+              field('Senha', h('div', { className: 'auth-input-wrap' },
+                h('input', inputProps(showPass ? 'text' : 'password', 'Mínimo de 4 caracteres', authPass, setAuthPass, 'new-password', { required: true })),
+                h('button', { type: 'button', className: 'auth-eye', 'aria-label': showPass ? 'Ocultar senha' : 'Mostrar senha', onClick: () => setShowPass(!showPass) },
+                  h(SvgIcon, { name: showPass ? 'eyeOff' : 'eye', size: 20, color: '#666666' })
+                )
+              )),
+              h('button', { type: 'submit', className: 'auth-primary', disabled: authLoading }, authLoading ? 'Criando conta...' : 'Criar conta')
             ),
-            h('button', {
-              type: 'button',
-              className: 'btn-secondary',
-              style: { width: '100%', minHeight: 46 },
-              onClick: handleDemoLogin
-            }, 'Entrar com conta demonstração'),
-            h('div', { style: { textAlign: 'center', marginTop: '6px', fontSize: '0.85rem', color: '#525252' } },
-              'Ainda não tem conta? ',
-              h('button', {
-                type: 'button',
-                onClick: () => setAuthView('register'),
-                style: {
-                  border: 'none', background: 'none', padding: 0, fontWeight: 700,
-                  color: '#0B0B0B', textDecoration: 'underline', cursor: 'pointer'
-                }
-              }, 'Criar conta')
+            authView === 'recover' && h('form', { className: 'auth-form', onSubmit: handleRecoverSubmit },
+              h('div', { className: 'auth-progress', 'aria-label': 'Etapa ' + recoverStep + ' de 3' },
+                h('span', { className: 'auth-progress-segment active' }),
+                h('span', { className: 'auth-progress-label' }, recoverStep + ' de 3'),
+                h('span', { className: 'auth-progress-segment' }),
+                h('span', { className: 'auth-progress-segment' })
+              ),
+              h('div', { className: 'auth-heading' },
+                h('h1', null, 'Recuperar senha'),
+                h('p', null, 'Digite seu e-mail para enviarmos um código de verificação.')
+              ),
+              recoverStep === 1 && field('E-mail', h('input', inputProps('email', 'seu@email.com', authEmail, setAuthEmail, 'email', { inputMode: 'email', required: true }))),
+              recoverStep === 2 && field('Código de verificação', h('input', inputProps('text', '000000', recoverCodeInput, setRecoverCodeInput, 'one-time-code', { inputMode: 'numeric', maxLength: 6, required: true }))),
+              recoverStep === 3 && field('Nova senha', h('input', inputProps('password', 'Mínimo de 4 caracteres', recoverNewPass, setRecoverNewPass, 'new-password', { required: true }))),
+              h('button', { type: 'submit', className: 'auth-primary', disabled: authLoading }, authLoading ? 'Aguarde...' : recoverStep === 1 ? 'Enviar código' : recoverStep === 2 ? 'Validar código' : 'Salvar nova senha'),
+              h('button', { type: 'button', className: 'auth-text-action', onClick: authBack }, 'Voltar para o login')
             )
           ),
-
-          authView === 'register' && h('form', {
-            onSubmit: handleRegister,
-            style: { display: 'flex', flexDirection: 'column', gap: '14px' }
-          },
-            h('h2', { style: { margin: 0, fontSize: '1.2rem', fontWeight: 700 } }, 'Criar nova conta'),
-            h('div', null,
-              h('label', { style: { display: 'block', fontSize: '0.8rem', fontWeight: 600, marginBottom: '6px' } }, 'Seu nome'),
-              h('input', {
-                className: 'input-field',
-                type: 'text',
-                autoComplete: 'name',
-                placeholder: 'Como quer ser chamado',
-                value: authName,
-                onChange: (e) => setAuthName(e.target.value)
-              })
-            ),
-            h('div', null,
-              h('label', { style: { display: 'block', fontSize: '0.8rem', fontWeight: 600, marginBottom: '6px' } }, 'E-mail'),
-              h('input', {
-                className: 'input-field',
-                type: 'email',
-                inputMode: 'email',
-                autoComplete: 'email',
-                placeholder: 'voce@exemplo.com',
-                value: authEmail,
-                onChange: (e) => setAuthEmail(e.target.value)
-              })
-            ),
-            h('div', null,
-              h('label', { style: { display: 'block', fontSize: '0.8rem', fontWeight: 600, marginBottom: '6px' } }, 'Senha'),
-              h('input', {
-                className: 'input-field',
-                type: 'password',
-                autoComplete: 'new-password',
-                placeholder: 'Mínimo 4 caracteres',
-                value: authPass,
-                onChange: (e) => setAuthPass(e.target.value)
-              })
-            ),
-            h('button', { type: 'submit', className: 'btn-primary', disabled: authLoading },
-              authLoading ? 'Criando conta...' : 'Concluir cadastro'
-            ),
-            h('button', {
-              type: 'button',
-              className: 'btn-secondary',
-              style: { width: '100%' },
-              onClick: () => setAuthView('login')
-            }, 'Voltar para login')
+          authView === 'login' && h('footer', { className: 'auth-footer' },
+            h('span', null, 'Ainda não tem conta? '),
+            h('button', { type: 'button', onClick: () => { setAuthView('register'); setShowPass(false); } }, 'Criar conta')
           ),
-
-          authView === 'recover' && h('form', {
-            onSubmit: handleRecoverSubmit,
-            style: { display: 'flex', flexDirection: 'column', gap: '14px' }
-          },
-            h('h2', { style: { margin: 0, fontSize: '1.2rem', fontWeight: 700 } }, `Recuperar senha (${recoverStep}/3)`),
-            recoverStep === 1 && h('div', null,
-              h('label', { style: { display: 'block', fontSize: '0.8rem', fontWeight: 600, marginBottom: '6px' } }, 'E-mail da conta'),
-              h('input', {
-                className: 'input-field',
-                type: 'email',
-                inputMode: 'email',
-                placeholder: 'voce@exemplo.com',
-                value: authEmail,
-                onChange: (e) => setAuthEmail(e.target.value)
-              })
-            ),
-            recoverStep === 2 && h('div', null,
-              h('p', { style: { fontSize: '0.82rem', color: '#525252', marginTop: 0 } },
-                `Digite o código de verificação de 6 dígitos (${recoverCodeSent}):`
-              ),
-              h('input', {
-                className: 'input-field',
-                type: 'text',
-                inputMode: 'numeric',
-                maxLength: 6,
-                placeholder: '000000',
-                value: recoverCodeInput,
-                onChange: (e) => setRecoverCodeInput(e.target.value)
-              })
-            ),
-            recoverStep === 3 && h('div', null,
-              h('label', { style: { display: 'block', fontSize: '0.8rem', fontWeight: 600, marginBottom: '6px' } }, 'Nova senha'),
-              h('input', {
-                className: 'input-field',
-                type: 'password',
-                placeholder: 'Digite a nova senha',
-                value: recoverNewPass,
-                onChange: (e) => setRecoverNewPass(e.target.value)
-              })
-            ),
-            h('button', { type: 'submit', className: 'btn-primary', disabled: authLoading },
-              recoverStep === 1 ? 'Gerar código' : recoverStep === 2 ? 'Validar código' : 'Salvar nova senha'
-            ),
-            h('button', {
-              type: 'button',
-              className: 'btn-secondary',
-              style: { width: '100%' },
-              onClick: () => setAuthView('login')
-            }, 'Cancelar')
-          ),
-
-          h('div', { style: { textAlign: 'center', fontSize: '0.75rem', color: '#8A8A8A' } },
-            'Núcleo • Organização essencial com sincronização em nuvem'
-          )
+          authView === 'remembered' && h('footer', { className: 'auth-footer auth-footer-empty' })
         )
       );
     }

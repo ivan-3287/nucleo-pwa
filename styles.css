@@ -360,3 +360,48 @@ body {
   color: var(--ink-secondary); font: 600 0.875rem 'Inter', sans-serif; cursor: pointer;
 }
 .settings-logout:active { background: var(--surface-soft); }
+
+
+/* Recovery refinement: scope styles with real rendered classes */
+.profile-details {
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  padding: 0 2px;
+}
+.profile-identity {
+  border: 0;
+  border-bottom: 1px solid var(--border-subtle);
+  border-radius: 0;
+  background: transparent;
+}
+.profile-stat {
+  border: 0;
+  background: var(--surface-soft);
+  border-radius: 14px;
+}
+.profile-detail-row + .profile-detail-row {
+  border-top: 1px solid var(--border-subtle);
+}
+.settings-section {
+  border: 0;
+  border-top: 1px solid var(--border-subtle);
+  border-radius: 0;
+  background: transparent;
+  padding: 18px 0;
+}
+.settings-section:first-child { border-top: 0; padding-top: 2px; }
+.settings-actions { border-bottom: 1px solid var(--border-subtle); }
+.settings-logout {
+  width: 100%;
+  min-height: 46px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 12px;
+  background: transparent;
+  color: var(--ink-secondary);
+  font: 500 0.875rem 'Inter', sans-serif;
+}

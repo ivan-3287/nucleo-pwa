@@ -289,3 +289,66 @@ textarea.input-field { min-height: 88px; resize: vertical; }
   border-top-left-radius: var(--radius-sheet);
   border-top-right-radius: var(--radius-sheet);
 }
+
+
+/* Etapa 1 — autenticação: hierarquia mais calma e formulário consistente */
+.app-shell:has(form) > div:not(.toast-banner) {
+  justify-content: flex-start !important;
+  gap: clamp(24px, 5vh, 36px) !important;
+  padding: calc(28px + var(--safe-top)) var(--content-gutter) calc(24px + var(--safe-bottom)) !important;
+}
+.app-shell:has(form) > div:not(.toast-banner) > div:first-child {
+  gap: 12px !important;
+  align-items: center !important;
+}
+.app-shell:has(form) > div:not(.toast-banner) > div:first-child svg {
+  width: 42px;
+  height: 42px;
+  flex: 0 0 42px;
+}
+.app-shell:has(form) > div:not(.toast-banner) > div:first-child h1 {
+  font-size: 1.5rem !important;
+  line-height: 1.15;
+  letter-spacing: -0.035em !important;
+}
+.app-shell:has(form) > div:not(.toast-banner) > div:first-child p {
+  font-size: 0.82rem !important;
+  line-height: 1.4;
+}
+.app-shell:has(form) form {
+  gap: 12px !important;
+}
+.app-shell:has(form) form h2 {
+  font-size: 1.12rem !important;
+  line-height: 1.3;
+  letter-spacing: -0.02em;
+  margin-bottom: 2px !important;
+}
+.app-shell:has(form) form label {
+  display: block;
+  margin-bottom: 6px;
+  color: var(--color-text-secondary);
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+.app-shell:has(form) form .input-field {
+  min-height: 46px;
+  padding: 11px 13px;
+  border-radius: 12px;
+  background: #fff;
+}
+.app-shell:has(form) form .btn-primary,
+.app-shell:has(form) form .btn-secondary {
+  min-height: 46px;
+  border-radius: 12px;
+  font-size: 0.9rem;
+}
+.app-shell:has(form) form > div[style*="text-align: center"] {
+  line-height: 1.5;
+}
+@media (max-height: 680px) {
+  .app-shell:has(form) > div:not(.toast-banner) {
+    gap: 20px !important;
+    padding-top: calc(18px + var(--safe-top)) !important;
+  }
+}

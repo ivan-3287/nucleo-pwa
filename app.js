@@ -1485,7 +1485,7 @@
         )
       ),
 
-      h('main', { className: 'main-scroll' },
+      h('main', { className: `main-scroll ${activeTab === 'profile' ? 'profile-view' : activeTab === 'settings' ? 'settings-view' : ''}` },
         activeTab === 'tasks' && [
           h('div', { key: 'task-summary', className: 'card-dark' },
             h('div', { style: { display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: '10px' } },

@@ -322,3 +322,86 @@ body {
   from { transform: translateY(100%); }
   to { transform: translateY(0); }
 }
+
+
+/* Perfil e Ajustes — apresentação mais leve e organizada */
+.profile-identity {
+  padding: 8px 0 18px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+.profile-identity > div:first-child { box-shadow: none; }
+.profile-identity > div:nth-child(2) > div:first-child { letter-spacing: -0.025em; }
+.profile-stats { margin: 2px 0 4px; }
+.profile-stat { background: var(--surface-soft); border-radius: 12px; }
+.profile-stat > div:first-child { font-size: 1.08rem !important; font-weight: 600 !important; }
+.profile-stat > div:last-child { font-size: 0.7rem !important; }
+.profile-details {
+  border-top: 1px solid var(--border-subtle);
+  border-bottom: 1px solid var(--border-subtle);
+  padding: 0 2px;
+}
+.profile-detail-row { padding: 16px 0; }
+.profile-detail-row + .profile-detail-row { border-top: 1px solid var(--border-subtle); }
+.profile-detail-row span { line-height: 1.45; }
+.settings-section {
+  background: transparent;
+  border: 0;
+  border-top: 1px solid var(--border-subtle);
+  border-radius: 0;
+  padding: 18px 0;
+}
+.settings-section:first-child { border-top: 0; padding-top: 2px; }
+.settings-section .btn-secondary { border-radius: 11px; }
+.settings-section .btn-primary { border-radius: 11px; }
+.settings-actions { border-bottom: 1px solid var(--border-subtle); }
+.settings-logout {
+  width: 100%; min-height: 46px; display: inline-flex; align-items: center; justify-content: center; gap: 9px;
+  background: transparent; border: 1px solid var(--border-subtle); border-radius: 12px;
+  color: var(--ink-secondary); font: 600 0.875rem 'Inter', sans-serif; cursor: pointer;
+}
+.settings-logout:active { background: var(--surface-soft); }
+
+
+/* Recovery refinement: scope styles with real rendered classes */
+.profile-details {
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  padding: 0 2px;
+}
+.profile-identity {
+  border: 0;
+  border-bottom: 1px solid var(--border-subtle);
+  border-radius: 0;
+  background: transparent;
+}
+.profile-stat {
+  border: 0;
+  background: var(--surface-soft);
+  border-radius: 14px;
+}
+.profile-detail-row + .profile-detail-row {
+  border-top: 1px solid var(--border-subtle);
+}
+.settings-section {
+  border: 0;
+  border-top: 1px solid var(--border-subtle);
+  border-radius: 0;
+  background: transparent;
+  padding: 18px 0;
+}
+.settings-section:first-child { border-top: 0; padding-top: 2px; }
+.settings-actions { border-bottom: 1px solid var(--border-subtle); }
+.settings-logout {
+  width: 100%;
+  min-height: 46px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 12px;
+  background: transparent;
+  color: var(--ink-secondary);
+  font: 500 0.875rem 'Inter', sans-serif;
+}

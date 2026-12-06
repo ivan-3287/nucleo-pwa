@@ -1658,12 +1658,12 @@
         activeTab === 'profile' && [
           h('div', {
             key: 'profile-hero',
-            className: 'card-outline',
+            className: 'profile-identity',
             style: { display: 'flex', alignItems: 'center', gap: '14px' }
           },
             h('div', {
               style: {
-                width: 56, height: 56, borderRadius: 18, background: '#0B0B0B', color: '#FFFFFF',
+                width: 48, height: 48, borderRadius: 16, background: '#F2F2F2', color: '#0B0B0B',
                 fontSize: '1.25rem', fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0
               }
             }, (currentUser.name || 'N').slice(0, 2).toUpperCase()),
@@ -1675,29 +1675,30 @@
 
           h('div', {
             key: 'profile-stats',
-            style: { display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '10px' }
+            className: 'profile-stats',
+            style: { display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '8px' }
           },
             [
               { label: 'Concluídas', value: completedTasksCount },
               { label: 'Hábitos ativos', value: habits.length },
               { label: 'Sequência', value: `${bestStreak}d` }
             ].map((st) =>
-              h('div', { key: st.label, className: 'card-outline', style: { textAlign: 'center', padding: '14px 8px' } },
+              h('div', { key: st.label, className: 'profile-stat', style: { textAlign: 'center', padding: '10px 6px' } },
                 h('div', { style: { fontSize: '1.2rem', fontWeight: 700 } }, st.value),
                 h('div', { style: { fontSize: '0.73rem', color: '#737373', marginTop: '2px' } }, st.label)
               )
             )
           ),
 
-          h('div', { key: 'profile-inline-card', className: 'card-outline', style: { display: 'flex', flexDirection: 'column', gap: '16px' } },
+          h('div', { key: 'profile-inline-card', className: 'profile-details', style: { display: 'flex', flexDirection: 'column', gap: '0' } },
             [
               { field: 'name', label: 'Nome de exibição', value: currentUser.name },
               { field: 'bio', label: 'Foco atual', value: currentUser.bio || 'Foco em execução diária.' },
               { field: 'goal', label: 'Meta principal', value: currentUser.goal || 'Manter constância semanal' }
             ].map((row) => {
               const isEditing = editingField === row.field;
-              return h('div', { key: row.field },
-                h('div', { style: { fontSize: '0.75rem', fontWeight: 600, color: '#737373', marginBottom: '4px' } }, row.label),
+              return h('div', { key: row.field, className: 'profile-detail-row' },
+                h('div', { style: { fontSize: '0.75rem', fontWeight: 600, color: '#737373', marginBottom: '5px' } }, row.label),
                 isEditing
                   ? h('div', { style: { display: 'flex', gap: '8px', alignItems: 'center' } },
                       h('input', {
@@ -1733,8 +1734,8 @@
                         onClick: () => { setEditingField(row.field); setInlineDraft(row.value); },
                         'aria-label': `Editar ${row.label}`,
                         style: {
-                          width: 38, height: 38, minWidth: 38, borderRadius: 11, border: '1px solid #EAEAEA',
-                          background: '#FFFFFF', color: '#0B0B0B', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer'
+                          width: 34, height: 34, minWidth: 34, borderRadius: 10, border: '1px solid transparent',
+                          background: '#F7F7F7', color: '#525252', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer'
                         }
                       }, h(SvgIcon, { name: 'pencil', size: 16 }))
                     )
@@ -1745,7 +1746,7 @@
 
         activeTab === 'settings' && [
           // --- Security & Biometric / 4-Digit PIN Card ---
-          h('div', { key: 'set-security', className: 'card-outline', style: { display: 'flex', flexDirection: 'column', gap: '12px' } },
+          h('div', { key: 'set-security', className: 'settings-section', style: { display: 'flex', flexDirection: 'column', gap: '12px' } },
             h('div', { style: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px' } },
               h('div', { style: { display: 'flex', alignItems: 'center', gap: '10px' } },
                 h('div', {
@@ -1805,7 +1806,7 @@
                 )
           ),
 
-          h('div', { key: 'set-db', className: 'card-outline' },
+          h('div', { key: 'set-db', className: 'settings-section' },
             h('div', { style: { fontSize: '0.92rem', fontWeight: 700, marginBottom: '4px' } }, 'Sincronização em Nuvem'),
             h('p', { style: { margin: '0 0 12px', fontSize: '0.8rem', color: '#525252' } },
               sheetsUrl ? 'Conectado e sincronizando automaticamente em segundo plano.' : 'Nenhuma planilha conectada no momento.'
@@ -1818,7 +1819,7 @@
             }, sheetsUrl ? 'Gerenciar link de sincronização' : 'Conectar planilha')
           ),
 
-          h('div', { key: 'set-prefs', className: 'card-outline', style: { display: 'flex', flexDirection: 'column', gap: '16px' } },
+          h('div', { key: 'set-prefs', className: 'settings-section', style: { display: 'flex', flexDirection: 'column', gap: '16px' } },
             h('div', null,
               h('div', { style: { fontSize: '0.86rem', fontWeight: 600, marginBottom: '8px' } }, 'Tamanho da fonte'),
               h('div', { style: { display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '8px' } },
@@ -1867,7 +1868,7 @@
             )
           ),
 
-          h('div', { key: 'set-backup', className: 'card-outline', style: { display: 'flex', flexDirection: 'column', gap: '10px' } },
+          h('div', { key: 'set-backup', className: 'settings-section settings-actions', style: { display: 'flex', flexDirection: 'column', gap: '10px' } },
             h('button', { type: 'button', className: 'btn-secondary', style: { width: '100%' }, onClick: handleExportBackup }, 'Exportar backup (.json)'),
             h('button', { type: 'button', className: 'btn-secondary', style: { width: '100%' }, onClick: () => fileInputRef.current && fileInputRef.current.click() }, 'Restaurar backup (.json)'),
             h('input', { ref: fileInputRef, type: 'file', accept: '.json,application/json', style: { display: 'none' }, onChange: handleImportBackup })
@@ -1876,9 +1877,9 @@
           h('button', {
             key: 'set-logout',
             type: 'button',
-            className: 'btn-primary',
+            className: 'settings-logout',
             onClick: () => { setCurrentUser(null); setIsLocked(false); setActiveTab('tasks'); notify('Sessão encerrada'); }
-          }, h(SvgIcon, { name: 'logout', size: 18, color: '#FFFFFF' }), 'Sair da conta')
+          }, h(SvgIcon, { name: 'logout', size: 18 }), 'Sair da conta')
         ]
       ),
 

@@ -20,6 +20,20 @@
     return `${y}-${m}-${day}`;
   }
 
+  function displayTaskTime(value) {
+    if (typeof value !== 'string' || !value.trim()) return 'Horário não definido';
+    const raw = value.trim();
+    if (/^\d{1,2}:\d{2}$/.test(raw)) return raw;
+    // Google Sheets can serialize a time-only cell with the 1899 base date.
+    if (/^1899-12-30T/.test(raw)) {
+      const parsed = new Date(raw);
+      if (!Number.isNaN(parsed.getTime())) {
+        return parsed.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+      }
+    }
+    return 'Horário inválido';
+  }
+
   function getWeekDays() {
     const labels = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
     const now = new Date();
@@ -1563,7 +1577,7 @@
                         }
                       }, task.title),
                       h('div', { style: { fontSize: '0.76rem', color: '#737373', marginTop: '3px' } },
-                        `${task.dueTime || 'Hoje'} • Prioridade ${task.priority || 'Média'}`
+                        `${displayTaskTime(task.dueTime)} • Prioridade ${task.priority || 'Média'}`
                       )
                     )
                   )

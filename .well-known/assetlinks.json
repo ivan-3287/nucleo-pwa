@@ -1,0 +1,10 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "app.vercel.nucleo_pwa_sigma.twa",
+      "sha256_cert_fingerprints": ["8D:D5:38:B2:C1:C6:FB:87:B5:F7:41:62:79:A3:2D:F8:39:98:58:BA:C2:83:88:15:27:BB:A5:D5:4A:C0:46:23"]
+    }
+  }
+]

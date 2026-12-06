@@ -1248,7 +1248,7 @@
       const authBackButton = h('button', {
         type: 'button', className: 'auth-back', 'aria-label': 'Voltar',
         onClick: authBack
-      }, h(SvgIcon, { name: 'backspace', size: 20 }));
+      }, h('span', { style: { fontSize: '25px', lineHeight: 1, fontWeight: 300 } }, '←'));
       const field = (label, input, link) => h('div', { className: 'auth-field' },
         h('div', { className: 'auth-label-row' }, h('label', null, label), link || null),
         input
@@ -1330,6 +1330,10 @@
           authView === 'login' && h('footer', { className: 'auth-footer' },
             h('span', null, 'Ainda não tem conta? '),
             h('button', { type: 'button', onClick: () => { setAuthView('register'); setShowPass(false); } }, 'Criar conta')
+          ),
+          authView === 'register' && h('footer', { className: 'auth-footer' },
+            h('span', null, 'Já tem uma conta? '),
+            h('button', { type: 'button', onClick: authBack }, 'Entrar')
           ),
           authView === 'remembered' && h('footer', { className: 'auth-footer auth-footer-empty' })
         )
